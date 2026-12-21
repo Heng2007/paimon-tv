@@ -39,6 +39,7 @@ were suggested to them, but none is decided.
 
 | File | Contents |
 |---|---|
+| `CLAUDE.md` | Points Claude agents to this file. Keep the notes here, not there. |
 | `Paimon TV.bat` | Launcher. The first run creates the venv, then it starts `main.py`. |
 | `main.py` | Entry point; allows only one running copy. |
 | `paimon/config.py` | Hotkeys, paths, saved settings. |
