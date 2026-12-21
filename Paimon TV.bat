@@ -7,7 +7,7 @@ if errorlevel 1 (
   py -3.11 -m venv "%VENV%" || goto failed
   "%VENV%\Scripts\python.exe" -m pip install --disable-pip-version-check -q pywebview==6.2.1 || goto failed
 )
-start "" "%VENV%\Scripts\pythonw.exe" "%~dp0overlay.py"
+start "" "%VENV%\Scripts\pythonw.exe" "%~dp0main.py"
 exit /b
 :failed
 echo Setup failed. The message above says why.
