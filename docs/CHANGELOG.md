@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 15:51 - Underground and underwater
+- The app now finds you in caves and underwater too, using 312 layer maps, and the round map shows the layer you are on.
+- An oculus on a different layer than you gets a small yellow badge.
+- The map data downloads once more (about 30 MB extra). Maps from older game versions are deleted after an update.
+
 ### 15:34 - Fixed: never finding the player in some places
 - The game zooms its minimap out in some places, such as the Court of Fontaine, and the app only knew the closer zoom. It now handles both.
 - The refresh button also tries zooms that have not been seen yet.

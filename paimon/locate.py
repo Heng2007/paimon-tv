@@ -1,13 +1,13 @@
 """Finds the player by comparing a screenshot of the minimap with the world map.
 
-It only looks at the screen. It works for the open world with the minimap set to
-keep north up. Where there is little to see, such as open sea, it says so rather
+It only looks at the screen. It works for the open world, underground and underwater
+layers included, with the minimap set to keep north up. Where there is little to see, such as open sea, it says so rather
 than guess.
 """
 import cv2
 import numpy as np
 
-from .worldmap import TILE, UNITS_PER_PIXEL
+from .worldmap import SURFACE, TILE, UNITS_PER_PIXEL
 
 cv2.setNumThreads(2)  # leave the rest of the processor to the game
 
@@ -23,8 +23,10 @@ FINE_TUNE = 0.92, 0.96, 1.04, 1.08  # tried around each of those
 GOOD, MARGIN = 0.6, 0.08
 NEARBY = 400  # units around the last position to try first
 WALKED = 120  # units the player may have moved without teleporting
+SURE = 0.8  # below this, also look whether another layer fits better
 COARSE = 3  # map level for searching everywhere
 CANDIDATES = 150  # places from the coarse search to look at closely
+LAYER_CANDIDATES = 60  # the same, on all layers together
 
 # The player arrow pointing north, in minimap pixels from the center.
 ARROW = np.array([(0, -12), (11, 9), (4, 7.5), (0, 11), (-4, 7.5), (-11, 9)], np.float32)
@@ -80,9 +82,11 @@ class Locator:
         self.coarse = None  # version, image, left, top
         self.last = None  # x, y
         self.zoom = ZOOMS[0]
+        self.layer = SURFACE
+        self.coarse_layers = {}  # map level -> (version, [(layer, image, left, top)])
 
     def locate(self, screenshot, may_search_everywhere, thorough=False):
-        """(x, y, heading in degrees clockwise from north), or None if unsure.
+        """(x, y, heading in degrees clockwise from north, layer), or None if unsure.
 
         may_search_everywhere() is asked before the slow search of the whole map.
         thorough also tries zooms not seen before, which takes several times longer.
@@ -100,13 +104,13 @@ class Locator:
                 spot = self.search(self.search_around_zoom, minimap, rest)
         if not spot:
             return None
-        x, y, self.zoom = spot
+        x, y, self.zoom, self.layer = spot
         self.last = x, y
-        return x, y, heading
+        return x, y, heading, self.layer
 
     @staticmethod
     def search(method, minimap, zooms):
-        """The first (x, y, zoom) that method finds, or None."""
+        """The first (x, y, zoom, layer) that method finds, or None."""
         return next(filter(None, (method(minimap, zoom) for zoom in zooms)), None)
 
     def heading(self, minimap):
@@ -123,8 +127,8 @@ class Locator:
         best = max(range(0, 360, 3), key=overlap)
         return best if overlap(best) > 0.45 else None
 
-    def matches_near(self, minimap, zoom, x, y, reach, count):
-        """Matches as (score, x, y, zoom) in units, within reach of a position."""
+    def matches_near(self, minimap, zoom, layer, x, y, reach, count):
+        """Matches as (score, x, y, zoom, layer) in units, within reach of a position."""
         level = 1 if zoom < 1 else 2
         units = UNITS_PER_PIXEL[level]
         size = round(2 * RADIUS * zoom / units)
@@ -132,8 +136,8 @@ class Locator:
         left = round((x + ox - reach) / units - size / 2)
         top = round((y + oy - reach) / units - size / 2)
         side = size + round(2 * reach / units)
-        fit = compare(self.world.image(level, left, top, side, side), minimap, size)
-        return [(score, (left + px + size / 2) * units - ox, (top + py + size / 2) * units - oy, zoom)
+        fit = compare(self.world.layer_image(layer, level, left, top, side, side), minimap, size)
+        return [(score, (left + px + size / 2) * units - ox, (top + py + size / 2) * units - oy, zoom, layer)
                 for score, px, py in peaks(fit, count, 12)]
 
     @staticmethod
@@ -141,47 +145,75 @@ class Locator:
         matches = sorted(matches, reverse=True)
         if not matches or matches[0][0] < GOOD:
             return None
-        score, x, y, zoom = matches[0]
-        # The same place found twice is not a rival.
+        score, x, y, zoom, layer = matches[0]
+        # The same place found twice, or on two layers, is not a rival.
         rivals = [m[0] for m in matches if abs(m[1] - x) + abs(m[2] - y) > 70 * zoom]
-        return (x, y, zoom) if score - max(rivals, default=0) >= MARGIN else None
+        return (x, y, zoom, layer) if score - max(rivals, default=0) >= MARGIN else None
 
     def search_nearby(self, minimap, zoom):
         if not self.last:
             return None
-        matches = self.matches_near(minimap, zoom, *self.last, NEARBY, 5)
+        matches = self.matches_near(minimap, zoom, self.layer, *self.last, NEARBY, 5)
+        if not matches or max(matches)[0] < SURE:
+            for layer in self.layers_near(*self.last, WALKED):
+                if layer != self.layer:
+                    matches += self.matches_near(minimap, zoom, layer, *self.last, WALKED, 3)
         spot = self.clear_winner(matches)
         if not spot:
             return None
         # Further away it must be a very good match, as after a teleport the
         # right place is not here at all.
         walked = np.hypot(spot[0] - self.last[0], spot[1] - self.last[1]) < WALKED
-        return spot if walked or max(matches)[0] > 0.8 else None
+        return spot if walked or max(matches)[0] > SURE else None
+
+    def layers_near(self, x, y, reach):
+        return [SURFACE] + [
+            number for number, layer in self.world.layers.items()
+            if layer["rect"][0] - reach < x < layer["rect"][2] + reach
+            and layer["rect"][1] - reach < y < layer["rect"][3] + reach]
 
     def search_everywhere(self, minimap, zoom):
         return self.clear_winner(self.matches_everywhere(minimap, zoom))
 
     def search_around_zoom(self, minimap, zoom):
         matches = self.matches_everywhere(minimap, zoom)
-        for _, x, y, _ in sorted(matches, reverse=True)[:8]:
+        for _, x, y, _, layer in sorted(matches, reverse=True)[:8]:
             for factor in FINE_TUNE:
-                matches += self.matches_near(minimap, zoom * factor, x, y, 24, 1)
+                matches += self.matches_near(minimap, zoom * factor, layer, x, y, 24, 1)
         return self.clear_winner(matches)
 
     def matches_everywhere(self, minimap, zoom):
-        units = UNITS_PER_PIXEL[COARSE]
-        size = round(2 * RADIUS * zoom / units)
         ox, oy = self.world.info["origin"]
-        image, left, top = self.coarse_map()
         matches = []
-        for _, px, py in peaks(compare(image, minimap, size), CANDIDATES, 3):
-            matches += self.matches_near(minimap, zoom, left + (px + size / 2) * units - ox,
-                                         top + (py + size / 2) * units - oy, 2 * units, 1)
+
+        def look_closer(level, found):
+            """found: (score, layer, x, y) of the middle, in pixels of the full map."""
+            units = UNITS_PER_PIXEL[level]
+            for _, layer, x, y in found:
+                matches.extend(self.matches_near(
+                    minimap, zoom, layer, x * units - ox, y * units - oy, 2 * units, 1))
+
+        size = round(2 * RADIUS * zoom / UNITS_PER_PIXEL[COARSE])
+        image, left, top = self.coarse_map()
+        look_closer(COARSE, [(score, SURFACE, left + px + size / 2, top + py + size / 2)
+                             for score, px, py in peaks(compare(image, minimap, size), CANDIDATES, 3)])
+
+        if matches and max(matches)[0] > SURE and self.clear_winner(matches):
+            return matches  # surely on the surface, so skip the layers
+
+        level = 2 if zoom < 1 else COARSE  # layers are small, so more detail is affordable
+        size = round(2 * RADIUS * zoom / UNITS_PER_PIXEL[level])
+        found = []
+        for layer, image, left, top in self.coarse_layer_maps(level):
+            if min(image.shape[:2]) > size:
+                found += [(score, layer, left + px + size / 2, top + py + size / 2)
+                          for score, px, py in peaks(compare(image, minimap, size), 5, 3)]
+        look_closer(level, sorted(found, reverse=True)[:LAYER_CANDIDATES])
         return matches
 
     def coarse_map(self):
-        """The whole map in one small image, without the empty space around it, and
-        where its top left corner is, in units from the corner of the full map.
+        """The whole surface in one image, without the empty space around it, and
+        where its top left corner is on the full map, in pixels of the same level.
         """
         version = self.world.info["version"]
         if not self.coarse or self.coarse[0] != version:
@@ -192,6 +224,22 @@ class Locator:
             ys, xs = np.nonzero(image[::8, ::8].max(axis=2) > 40)  # brighter than the border
             x0, y0, x1, y1 = xs.min() * 8, ys.min() * 8, xs.max() * 8 + 8, ys.max() * 8 + 8
             small = cv2.resize(image[y0:y1, x0:x1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-            units = UNITS_PER_PIXEL[2]
-            self.coarse = version, small, int(left + x0) * units, int(top + y0) * units
+            self.coarse = version, small, int(left + x0) // 2, int(top + y0) // 2
         return self.coarse[1:]
+
+    def coarse_layer_maps(self, level):
+        """Every layer as (layer, image, left, top), in pixels of that level."""
+        version = self.world.info["version"]
+        if self.coarse_layers.get(level, [None])[0] != version:
+            units = UNITS_PER_PIXEL[level]
+            ox, oy = self.world.info["origin"]
+            # Room for the player to stand at the very edge of the layer.
+            room = round(RADIUS * (max(OTHER_ZOOMS) if level == COARSE else 1) / units)
+            maps = []
+            for number, layer in self.world.layers.items():
+                x0, y0, x1, y1 = layer["rect"]
+                left, top = round((x0 + ox) / units) - room, round((y0 + oy) / units) - room
+                width, height = round((x1 - x0) / units) + 2 * room, round((y1 - y0) / units) + 2 * room
+                maps.append((number, self.world.layer_image(number, level, left, top, width, height), left, top))
+            self.coarse_layers[level] = version, maps
+        return self.coarse_layers[level][1]

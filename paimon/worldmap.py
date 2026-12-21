@@ -1,10 +1,13 @@
-"""The world map and oculus positions, downloaded once and then used offline.
+"""The world map, its underground and underwater layers, and oculus positions.
+Downloaded once and then used offline.
 
 They come from HoYoverse's public interactive map. A position is in that map's
 own units: x to the east and y to the south, from the map's origin.
 """
+import functools
 import gzip
 import json
+import shutil
 import threading
 import time
 import urllib.request
@@ -16,7 +19,7 @@ import numpy as np
 from . import config
 
 FOLDER = config.DATA / "map"
-API = "https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc/v1/map"
+API = "https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc"
 QUERY = "?map_id=2&app_sn=ys_obc&lang=en-us"
 TILES = "https://act-webstatic.hoyoverse.com/map_manage/map/2"
 OCULI = {5: "Anemoculus", 6: "Geoculus", 194: "Electroculus", 403: "Dendroculus",
@@ -25,6 +28,9 @@ TILE = 256
 # Map level: how many map units one pixel covers. Level 3 is made from level 2.
 UNITS_PER_PIXEL = {1: 2, 2: 4, 3: 8}
 EMPTY_TILE = 100  # the server sends a tiny file where there is no map
+FORMAT = 2  # of info.json; raise it when download() saves something new
+SURFACE = 0  # layer id
+DARK = 0.25  # on another layer, the game shows the surface this dark around it
 
 
 def fetch(url):
@@ -64,8 +70,9 @@ class WorldMap:
             except (OSError, ValueError):
                 pass
             try:
-                latest = fetch_api("info")["info"]["detail_v2"]
-                if not self.info or self.info["version"] != latest["map_version"]:
+                latest = fetch_api("v1/map/info")["info"]["detail_v2"]
+                if (not self.info or self.info["version"] != latest["map_version"]
+                        or self.info.get("format") != FORMAT):
                     self.info = self.download(latest, on_progress)
             except (OSError, KeyError, ValueError):
                 if not self.info:
@@ -80,55 +87,81 @@ class WorldMap:
         width, height = latest["total_size"]
         done, total = 0, 0
 
-        def get(tile):
+        def save(path, data):
+            part = path.with_suffix(".part")
+            part.write_bytes(data)
+            part.replace(path)
+
+        def get_layer(layer):
+            path = folder / f"layer_{layer['id']}.png"
+            if not path.exists():
+                save(path, fetch(layer.pop("url")))
+            layer.pop("url", None)
+            return layer
+
+        def get_tile(tile):
             level, x, y = tile
             path = folder / f"{level}_{x}_{y}.webp"
             if not path.exists():
                 data = fetch(f"{TILES}/{version}/{x}_{y}_N{level}.webp")
                 if len(data) < EMPTY_TILE:
                     return None
-                part = path.with_suffix(".part")
-                part.write_bytes(data)
-                part.replace(path)
+                save(path, data)
             return tile
 
-        def get_all(pool, tiles):
+        def get_all(pool, get, things):
             nonlocal done
             found = []
-            for tile in pool.map(get, tiles):
+            for thing in pool.map(get, things):
                 done += 1
                 on_progress(round(100 * done / total))
-                found += [tile] if tile else []
+                found += [thing] if thing else []
             return found
+
+        layers, layer_of = [], {}  # layer_of: point id -> layer id
+        for group in fetch_api("v2/map/point_group")["list"]:
+            for floor in group["floors"]:
+                image = floor["overlay"]
+                if image["url"]:
+                    layers.append({"id": floor["id"], "name": floor["floor_name"], "url": image["url"],
+                                   "rect": [image["l_x"], image["l_y"], image["r_x"], image["r_y"]]})
+                    layer_of.update(dict.fromkeys(floor["point_ids"], floor["id"]))
 
         size = TILE * UNITS_PER_PIXEL[2]
         coarse = [(2, x, y) for x in range(-(-width // size)) for y in range(-(-height // size))]
-        total = len(coarse) * 2  # corrected once we know which areas have a map
+        total = len(coarse) * 2 + len(layers)  # corrected once we know which areas have a map
         with ThreadPoolExecutor(8) as pool:
-            found = get_all(pool, coarse)
+            found = get_all(pool, get_tile, coarse)
             fine = [(1, x * 2 + i, y * 2 + j) for _, x, y in found for i in (0, 1) for j in (0, 1)]
-            total = len(coarse) + len(fine)
-            found += get_all(pool, fine)
+            total = len(coarse) + len(fine) + len(layers)
+            found += get_all(pool, get_tile, fine)
+            layers = get_all(pool, get_layer, layers)
 
         icons = {}
-        points = fetch_api("point/list")
+        points = fetch_api("v1/map/point/list")
         for label in points["label_list"]:
             if label["id"] in OCULI:
                 (folder / f"icon_{label['id']}.png").write_bytes(fetch(label["icon"]))
                 icons[label["id"]] = OCULI[label["id"]]
         info = {
+            "format": FORMAT,
             "version": version,
             "origin": latest["origin"],
             "tiles": found,
-            "oculi": [[p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1)]
+            "layers": layers,
+            "oculi": [[p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1),
+                       layer_of.get(p["id"], SURFACE)]
                       for p in points["point_list"] if p["label_id"] in icons],
         }
         # Written last, so an interrupted download starts again.
         (FOLDER / "info.json").write_text(json.dumps(info), "utf-8")
+        for old in FOLDER.iterdir():
+            if old.is_dir() and old != folder:
+                shutil.rmtree(old, ignore_errors=True)
         return info
 
     def file(self, name):
-        """The bytes of a tile ("1_20_30.webp") or icon ("icon_5.png"), or None."""
+        """The bytes of a tile ("1_20_30.webp"), "icon_5.png" or "layer_78.png", or None."""
         try:
             return (FOLDER / self.info["version"] / name).read_bytes()
         except OSError:
@@ -150,10 +183,47 @@ class WorldMap:
                     y0 - y * TILE:y1 - y * TILE, x0 - x * TILE:x1 - x * TILE]
         return out
 
+    @property
+    def layers(self):
+        """Layer id -> {"id", "name", "rect": left, top, right, bottom in units}."""
+        return {layer["id"]: layer for layer in self.info.get("layers", [])}
+
+    @functools.lru_cache(maxsize=24)
+    def layer_pixels(self, layer, level):
+        """The layer's own image at a map level, with transparency."""
+        left, top, right, bottom = self.layers[layer]["rect"]
+        units = UNITS_PER_PIXEL[level]
+        data = np.frombuffer(self.file(f"layer_{layer}.png"), np.uint8)
+        size = max(1, round((right - left) / units)), max(1, round((bottom - top) / units))
+        return cv2.resize(cv2.imdecode(data, cv2.IMREAD_UNCHANGED), size, interpolation=cv2.INTER_AREA)
+
+    def layer_image(self, layer, level, left, top, width, height):
+        """Like image(), but as the game shows it when the player is on that layer."""
+        source = 2 if level == 3 else level
+        times = UNITS_PER_PIXEL[level] // UNITS_PER_PIXEL[source]
+        base = self.image(source, left * times, top * times, width * times, height * times)
+        if times > 1:
+            base = cv2.resize(base, (width, height), interpolation=cv2.INTER_AREA)
+        if layer == SURFACE:
+            return base
+        out = base.astype(np.float32) * DARK
+        pixels = self.layer_pixels(layer, level)
+        ox, oy = self.info["origin"]
+        x = round((self.layers[layer]["rect"][0] + ox) / UNITS_PER_PIXEL[level]) - left
+        y = round((self.layers[layer]["rect"][1] + oy) / UNITS_PER_PIXEL[level]) - top
+        x0, y0 = max(0, x), max(0, y)
+        x1, y1 = min(width, x + pixels.shape[1]), min(height, y + pixels.shape[0])
+        if x0 < x1 and y0 < y1:
+            part = pixels[y0 - y:y1 - y, x0 - x:x1 - x].astype(np.float32)
+            alpha = part[:, :, 3:] / 255
+            out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - alpha) + part[:, :, :3] * alpha
+        return out.astype(np.uint8)
+
     def nearest_oculus(self, x, y, found):
         """The closest oculus whose id is not in found, or None."""
         left = [o for o in self.info["oculi"] if o[0] not in found]
         if not left:
             return None
-        number, kind, ox, oy = min(left, key=lambda o: (o[2] - x) ** 2 + (o[3] - y) ** 2)
-        return {"id": number, "kind": kind, "name": OCULI[kind], "x": ox, "y": oy}
+        number, kind, ox, oy, layer = min(left, key=lambda o: (o[2] - x) ** 2 + (o[3] - y) ** 2)
+        return {"id": number, "kind": kind, "name": OCULI[kind], "x": ox, "y": oy,
+                "layer": self.layers.get(layer)}

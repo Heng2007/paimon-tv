@@ -14,7 +14,8 @@ const undo = document.getElementById('undo');
 const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
-let player = null, oculus = null, lastFound = null, busy = false;
+let player = null, layer = null, oculus = null, // layer: underground or underwater, or null
+  lastFound = null, busy = false;
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
@@ -90,7 +91,7 @@ function show(result) {
   message.textContent = result.error || '';
   lost = !!result.error;
   if (!result.error) {
-    ({ player, oculus } = result);
+    ({ player, layer, oculus } = result);
     if (!oculus) message.textContent = 'You found every oculus!';
     if (following) center();
   }
@@ -157,6 +158,13 @@ function paint() {
       pen.drawImage(tile, Math.floor(x), Math.floor(y), Math.ceil(side) + 1, Math.ceil(side) + 1);
     }
   }
+  if (layer) { // like the game: the layer, on a darkened surface
+    pen.fillStyle = '#000000bf';
+    pen.fillRect(0, 0, width, height);
+    const picture = image(`layer_${layer.id}.png`);
+    const [x0, y0] = toScreen(layer.rect[0], layer.rect[1]), [x1, y1] = toScreen(layer.rect[2], layer.rect[3]);
+    if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
+  }
   if (oculus) paintOculus(pen, ...toScreen(oculus.x, oculus.y));
   paintPlayer(pen, ...toScreen(player.x, player.y));
 }
@@ -171,6 +179,26 @@ function paintOculus(pen, x, y) {
   pen.stroke();
   const icon = image(`icon_${oculus.kind}.png`);
   if (icon) pen.drawImage(icon, x - PIN + 2, y - PIN + 2, 2 * PIN - 4, 2 * PIN - 4);
+  if (oculus.layer?.id !== layer?.id) paintOtherLayer(pen, x + PIN - 2, y + PIN - 2);
+}
+
+// A small stack of sheets: this oculus is on another layer than the player.
+function paintOtherLayer(pen, x, y) {
+  pen.beginPath();
+  pen.arc(x, y, 6.5, 0, 2 * Math.PI);
+  pen.fillStyle = '#e3c27a';
+  pen.fill();
+  pen.lineWidth = 1.2;
+  pen.strokeStyle = '#222';
+  for (const dy of [-1.5, 1.5]) {
+    pen.beginPath();
+    pen.moveTo(x - 4, y + dy);
+    pen.lineTo(x, y + dy - 2.2);
+    pen.lineTo(x + 4, y + dy);
+    pen.lineTo(x, y + dy + 2.2);
+    pen.closePath();
+    pen.stroke();
+  }
 }
 
 // The same arrow as on the game's minimap.

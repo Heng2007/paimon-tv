@@ -96,13 +96,18 @@ checklist, resin timer, character builds.
   searches the whole map at most every 10 s, because that is heavy while a game
   runs. If it loses the player, the last position stays, faded. Dragging or zooming
   stops the view from following until refresh or got it is pressed.
-- Limits: open world of Teyvat only (no domains, caves or separate maps), minimap
-  must keep north up, game must fill the screen, and open sea cannot be matched.
-  Oculus height is unknown, so one may be above or below the player.
+- Layers: 312 underground and underwater images with their coordinates come with the
+  map (`v2/map/point_group`). On a layer the game draws it over the surface darkened
+  to about 25%, and `layer_image` in `worldmap.py` rebuilds that for matching. The
+  round map draws it the same way. 332 oculi are known to be on a layer; the pin
+  gets a small yellow badge when that is not the player's layer.
+- Limits: open world of Teyvat only (no domains or separate maps), minimap must keep
+  north up, game must fill the screen, and open sea cannot be matched. Height within
+  a layer is unknown.
 - Map images and oculus positions come from the servers behind HoYoverse's public
-  interactive map (about 25 MB into `.video-overlay/map`). That is not a documented
+  interactive map (about 55 MB into `.video-overlay/map`). That is not a documented
   API, so it may change. The app asks for the version once per run and downloads
-  again after a game update. Do not commit these files; they belong to HoYoverse.
+  again after a game update, or when `FORMAT` in `worldmap.py` is raised. Do not commit these files; they belong to HoYoverse.
 - Oculi marked as found are in `settings.json` under `found`.
 - Mouse input: the overlay window lets every click through. `mouse.py` puts an
   invisible, never-active window exactly over it and sends the events to the page
@@ -130,8 +135,9 @@ checklist, resin timer, character builds.
 ## Next
 
 Backup for when the minimap cannot be matched, the user's idea: the user opens the
-game's big map (M) and the app reads the position from that. The app must not press
-keys in the game. Waiting for a screenshot of the big map from the user.
+game's big map (M) and the app reads the position from that, in the same coordinates,
+so the round map jumps there. The app must not press keys in the game. Waiting for a
+screenshot of the big map from the user; do not guess what it looks like.
 
 ## Tested
 
@@ -139,8 +145,9 @@ On an invisible desktop, with mouse messages posted to the catcher: all glass an
 buttons, hotkeys, dragging (also with lost releases), saving, closing. The "screen"
 was the user's own screenshots.
 
-Position: right on the user's four screenshots (three near Liyue Harbor, one at night
-at the Court of Fontaine). On synthetic minimaps from all regions, about a quarter
+Position: right on the user's five screenshots (three near Liyue Harbor, one at night
+at the Court of Fontaine, one underwater in Fontaine). On 94 synthetic minimaps on
+layers: 81 right with the right layer, 13 unsure, 0 wrong. On synthetic minimaps from all regions, about a quarter
 are "unsure" and none were wrong, at both zooms. Earlier synthetic tests assumed one
 zoom and so missed that bug: real screenshots matter more. Oculus positions
 line up with the map image.
@@ -151,6 +158,7 @@ correct; 466 refreshes in a row were all right with no growth in memory or handl
 ## Not tested yet
 
 - How much the automatic refresh costs while the game runs.
+- Real caves; only underwater has been checked with a real screenshot.
 - Regions other than Liyue and Fontaine, other minimap zooms, and screens other than
   1920x1080.
 - Whether the game reacts to clicks or drags on the overlay while Alt is held.

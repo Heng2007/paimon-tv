@@ -18,7 +18,7 @@ class Guide:
         self.settings = settings
         self.world = WorldMap()
         self.locator = Locator(self.world)
-        self.player = None  # x, y, heading
+        self.player = None  # x, y, heading, layer
         self.lock = threading.Lock()
         self.last_full_search = 0
         self.last_picture = None  # the minimap at the last position found
@@ -76,6 +76,7 @@ class Guide:
         return self.view()
 
     def view(self):
-        x, y, heading = (float(n) for n in self.player)
+        x, y, heading = (float(n) for n in self.player[:3])
         return {"player": {"x": x, "y": y, "heading": heading},
+                "layer": self.world.layers.get(self.player[3]),  # None on the surface
                 "oculus": self.world.nearest_oculus(x, y, set(self.settings["found"]))}
