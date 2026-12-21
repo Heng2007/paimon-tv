@@ -25,7 +25,7 @@ commit `d3b694d`.
 
 ## Where things stand
 
-The app is an empty dark overlay, ready for features. The user has not yet
+The app is an empty clear-glass overlay, ready for features. The user has not yet
 chosen the first one. A daily checklist, resin timer, character builds and a map
 were suggested to them, but none is decided.
 
@@ -33,7 +33,7 @@ were suggested to them, but none is decided.
 |---|---|
 | Alt+Up | Lock / unlock (locked = no border, clicks go to the game) |
 | Alt+\ | Hide / show |
-| Alt+- / Alt+= | More see-through / more solid |
+| Alt+- / Alt+= | Less / more white tint in the glass |
 
 ## Code map
 
@@ -53,6 +53,9 @@ were suggested to them, but none is decided.
   in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
 - New hotkey: add the key to `KEYS` in `config.py` and the action to
   `self.actions` in `overlay.py`, under the same name.
+- Glass: `win32.make_glass` plus a black form background makes the window
+  transparent, and `ui/style.css` paints the tint. Anything the page does not
+  paint shows the game, so text needs its own contrast over bright and dark scenes.
 - Hotkey actions run on the hotkey thread, not the UI thread.
 - While locked, the overlay cannot be clicked, so anything needed during play
   must be readable at a glance or have a hotkey.
@@ -61,12 +64,13 @@ were suggested to them, but none is decided.
 ## Tested
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
-hide and show, opacity, always on top, settings saved on close.
+hide and show, tint, always on top, settings saved on close.
+
+On the real screen, with a tiny test window: `make_glass` shows what is behind.
+The launcher starts `main.py`, seen running on the user's PC.
 
 ## Not tested yet
 
 - Whether the overlay takes focus from the game on unlock. The check fails on the
   invisible desktop, which may only be a limit of that setup.
-- Starting through `Paimon TV.bat` since it was pointed at `main.py`.
-- This version running over the real game. The user confirmed only the first
-  version there.
+- How the full glass overlay looks over the game.

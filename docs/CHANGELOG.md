@@ -5,7 +5,7 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
-### 13:06 - Clear glass instead of dark
+### 13:06 - Clear glass instead of dark (`6d2ae96`)
 - The window background is now transparent with a light white tint and a thin edge, instead of a dark window faded as a whole. Content drawn on it stays fully solid.
 - Alt+- and Alt+= now change the white tint (0 to 60%, starts at 10%) instead of the whole window's opacity.
 - The old saved opacity is ignored; the window position is kept.
