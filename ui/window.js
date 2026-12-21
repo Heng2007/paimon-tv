@@ -22,8 +22,12 @@ const CURSORS = {
   'top right': 'nesw-resize', 'bottom left': 'nesw-resize',
 };
 
+// The page's own cursor is not used: mouse.py's window is the one under the mouse.
+let cursor = '';
 addEventListener('pointermove', e => {
-  if (!dragging) root.style.cursor = !isMaximized() && CURSORS[edgesAt(e)] || '';
+  if (dragging) return;
+  const wanted = !isMaximized() && !e.target.closest(NO_DRAG) && CURSORS[edgesAt(e)] || '';
+  if (wanted !== cursor) pywebview.api.set_cursor(cursor = wanted);
 });
 
 addEventListener('pointerdown', async e => {

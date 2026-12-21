@@ -17,6 +17,8 @@ Last updated: 2026-12-21.
    that uses `RegisterHotKey`. Do not poll keys with `GetAsyncKeyState` either:
    the game runs as administrator, so Windows hides its key presses from us.
    Holding Alt to use the map was tried that way and did not work in the game.
+5. Never let the overlay become the active window (no `SetForegroundWindow`, no
+   clickable web page). The game minimizes itself when it loses focus.
 
 ## Goal
 
@@ -32,16 +34,18 @@ The overlay has two views:
 - **Glass menu**: dark glass with window buttons and one option, Oculus. The user
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
-  game's minimap shows all oculi. Clicks go through to the game until
-  Alt+Up makes the map active: then scroll zooms, drag pans, and a back button
-  shows. Alt+Up again, or clicking the game, gives the mouse back to the game. The user said not to worry about the player's location for now.
+  game's minimap shows all oculi. With the mouse on
+  the circle, scroll zooms, drag pans, and a back button shows. In the game, the
+  player holds Alt to get a cursor; that is the game's own feature, not ours. The
+  user wants this to work with one hand on the keyboard. The user said not to worry about the player's location for now.
 
 Ideas mentioned but not decided: marker choices other than oculi, a daily
 checklist, resin timer, character builds.
 
 | Hotkey | Action |
 |---|---|
-| Alt+Up | Glass: lock / unlock (locked = clicks go to the game). Map: use the map / back to the game |
+| Alt+` | Open the map / back to the glass |
+| Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
 
@@ -54,6 +58,7 @@ checklist, resin timer, character builds.
 | `main.py` | Entry point; allows only one running copy. |
 | `paimon/config.py` | Hotkeys, paths, saved settings. |
 | `paimon/overlay.py` | The window and the action behind each hotkey. |
+| `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `ui/` | The page shown in the overlay (HTML and CSS). |
@@ -74,6 +79,14 @@ checklist, resin timer, character builds.
   https://genshin-impact-map.appsample.com/help/embed/. It has no public API, so
   do not use its private data servers. The iframe is hidden, not removed, when the
   map closes, so its place and zoom are kept. Its corner label is cropped on purpose.
+- Mouse input: the overlay window lets every click through. `mouse.py` puts an
+  invisible, never-active window exactly over it and sends the events to the page
+  through WebView2's DevTools call `Input.dispatchMouseEvent`. After moving or
+  resizing the overlay, call `refresh()` so the catcher follows.
+- For "mouse is over the overlay" in CSS use the `mouse-inside` class, not `:hover`,
+  around the map: the embed runs in another process and `:hover` misses moves.
+- Typing does not work yet, since the overlay never has the keyboard. A text box
+  would need its own solution.
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
 - Hotkey actions run on the hotkey thread, not the UI thread.
@@ -85,9 +98,8 @@ checklist, resin timer, character builds.
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
 hide and show, darkness, always on top, settings saved on close, and move, resize,
-minimize, maximize and close with simulated mouse events. Map: opening, turning
-it on and off, zoom, the back button, and closing the app from the map. Focus
-changes were simulated there.
+minimize, maximize and close. Map: opening, zoom, drag, leaving and returning, both
+ways back, and closing the app from it. Mouse messages were posted to the catcher.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
 The user's screenshot shows the see-through window working over the game.
@@ -95,7 +107,6 @@ The launcher starts `main.py`, seen running on the user's PC.
 
 ## Not tested yet
 
-- Whether the overlay takes focus from the game on unlock. The check fails on the
-  invisible desktop, which may only be a limit of that setup.
+- Over the real game: that it stays open while the overlay is used, that scroll and
+  drag reach the map while Alt is held, and whether the game reacts to them too.
 - Moving and resizing with a real mouse.
-- Using the map with Alt+Up over the real game. Opening it there works.

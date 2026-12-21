@@ -104,8 +104,8 @@ body {
   visibility: visible;
 }
 
-.map-active #map {
-  border-color: #e3c27a; /* the mouse works on the map now */
+.mouse-inside #map {
+  border-color: #e3c27a; /* the mouse is on the map */
 }
 
 /* Drawn larger than the circle and shrunk, so the pins are small enough. The
@@ -139,6 +139,6 @@ body {
   transform: translateX(-50%);
 }
 
-.map-active #back {
+.mouse-inside #back {
   display: block;
 }

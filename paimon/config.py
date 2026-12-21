@@ -10,7 +10,8 @@ SETTINGS = DATA / "settings.json"
 
 # action: key. Every key is pressed with Alt. Names come from win32.VK.
 KEYS = {
-    "lock": "Up",       # locked = clicks go to the game; same on the map
+    "map": "`",         # open the map / back to the glass
+    "lock": "Up",       # locked = clicks go to the game
     "hide": "\\",
     "clearer": "-",
     "darker": "=",

@@ -19,6 +19,21 @@ class MONITORINFO(ctypes.Structure):
 
 
 LONG_PTR = ctypes.c_ssize_t
+WNDPROC = ctypes.WINFUNCTYPE(LONG_PTR, wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+
+
+class WNDCLASS(ctypes.Structure):
+    _fields_ = [("style", wintypes.UINT), ("lpfnWndProc", WNDPROC), ("cbClsExtra", ctypes.c_int),
+                ("cbWndExtra", ctypes.c_int), ("hInstance", wintypes.HANDLE), ("hIcon", wintypes.HANDLE),
+                ("hCursor", wintypes.HANDLE), ("hbrBackground", wintypes.HANDLE),
+                ("lpszMenuName", wintypes.LPCWSTR), ("lpszClassName", wintypes.LPCWSTR)]
+
+
+class TRACKMOUSEEVENT(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("dwFlags", wintypes.DWORD),
+                ("hwndTrack", wintypes.HWND), ("dwHoverTime", wintypes.DWORD)]
+
+
 user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowLongPtrW.restype = LONG_PTR
 user32.SetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int, LONG_PTR]
@@ -26,9 +41,6 @@ user32.SetWindowLongPtrW.restype = LONG_PTR
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
 user32.SetLayeredWindowAttributes.argtypes = [
     wintypes.HWND, wintypes.COLORREF, wintypes.BYTE, wintypes.DWORD]
-user32.GetForegroundWindow.restype = wintypes.HWND
-user32.SetForegroundWindow.argtypes = [wintypes.HWND]
-user32.IsWindow.argtypes = [wintypes.HWND]
 user32.IsIconic.argtypes = [wintypes.HWND]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
@@ -41,6 +53,25 @@ user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
 user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASS)]
+user32.CreateWindowExW.argtypes = [
+    wintypes.DWORD, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.DWORD] + [ctypes.c_int] * 4 + [
+    wintypes.HWND, wintypes.HANDLE, wintypes.HANDLE, ctypes.c_void_p]
+user32.CreateWindowExW.restype = wintypes.HWND
+user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+user32.DefWindowProcW.restype = LONG_PTR
+user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
+user32.SetCapture.argtypes = [wintypes.HWND]
+user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HANDLE, wintypes.BOOL]
+user32.TrackMouseEvent.argtypes = [ctypes.POINTER(TRACKMOUSEEVENT)]
+user32.LoadCursorW.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+user32.LoadCursorW.restype = wintypes.HANDLE
+user32.SetCursor.argtypes = [wintypes.HANDLE]
+user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+kernel32.GetModuleHandleW.restype = wintypes.HANDLE
+gdi32.CreateEllipticRgn.argtypes = [ctypes.c_int] * 4
+gdi32.CreateEllipticRgn.restype = wintypes.HANDLE
 gdi32.CreateRectRgn.argtypes = [ctypes.c_int] * 4
 gdi32.CreateRectRgn.restype = wintypes.HANDLE
 gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
@@ -50,11 +81,15 @@ kernel32.CreateMutexW.restype = wintypes.HANDLE
 
 GWL_EXSTYLE = -20
 EX_LAYERED, EX_TRANSPARENT, EX_NOACTIVATE = 0x80000, 0x20, 0x08000000
+EX_TOPMOST, EX_TOOLWINDOW, WS_POPUP = 0x8, 0x80, 0x80000000
+WM_SETCURSOR, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_MOUSELEAVE = 0x20, 0x21, 0x200, 0x2A3
+WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_MOUSEWHEEL = 0x201, 0x202, 0x203, 0x20A
+MA_NOACTIVATE, TME_LEAVE = 3, 2
 LWA_ALPHA = 2
 DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
 HWND_TOPMOST = -1
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 1, 2, 4, 0x10
-SW_HIDE, SW_SHOWNOACTIVATE, SW_MINIMIZE = 0, 4, 6
+SW_HIDE, SW_SHOWNOACTIVATE, SW_SHOWMINNOACTIVE = 0, 4, 7
 MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
@@ -64,7 +99,7 @@ VK = {
     "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "Home": 0x24,
     "End": 0x23, "PageUp": 0x21, "PageDown": 0x22,
     ";": 0xBA, "=": 0xBB, ",": 0xBC, "-": 0xBD, ".": 0xBE, "/": 0xBF,
-    "[": 0xDB, "\\": 0xDC, "]": 0xDD, "'": 0xDE,
+    "`": 0xC0, "[": 0xDB, "\\": 0xDC, "]": 0xDD, "'": 0xDE,
     **{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"},
     **{f"F{n}": 0x6F + n for n in range(1, 13)},
 }
@@ -82,17 +117,10 @@ def message_box(text):
 
 
 # ---- Window ----
-def set_mouse(hwnd, click_through, can_focus):
-    """click_through: the mouse goes to whatever is underneath.
-    can_focus: clicking the window takes the keyboard from the game.
-    """
-    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | EX_LAYERED
-    ex &= ~(EX_TRANSPARENT | EX_NOACTIVATE)
-    if click_through:
-        ex |= EX_TRANSPARENT
-    if not can_focus:
-        ex |= EX_NOACTIVATE
-    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
+def make_untouchable(hwnd):
+    """The mouse passes through, and the window never becomes the active one."""
+    ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE)
+    user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | EX_LAYERED | EX_TRANSPARENT | EX_NOACTIVATE)
     user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)  # layered windows need this to draw
 
 
@@ -118,7 +146,7 @@ def show(hwnd, visible):
 
 
 def minimize(hwnd):
-    user32.ShowWindow(hwnd, SW_MINIMIZE)
+    user32.ShowWindow(hwnd, SW_SHOWMINNOACTIVE)
 
 
 def is_minimized(hwnd):
@@ -156,10 +184,40 @@ def get_cursor():
     return point.x, point.y
 
 
-def get_foreground():
-    return user32.GetForegroundWindow()
+def get_scale(hwnd):
+    """1.0 at 100% display scaling, 1.5 at 150%."""
+    return user32.GetDpiForWindow(hwnd) / 96
 
 
-def set_foreground(hwnd):
-    if user32.IsWindow(hwnd):
-        user32.SetForegroundWindow(hwnd)
+# ---- Mouse catcher window (used by mouse.py) ----
+def create_catcher_window(proc):
+    """A window too faint to see that gets the mouse but never becomes active."""
+    module = kernel32.GetModuleHandleW(None)
+    user32.RegisterClassW(ctypes.byref(WNDCLASS(
+        lpfnWndProc=proc, hInstance=module, lpszClassName="PaimonTVMouse")))
+    hwnd = user32.CreateWindowExW(
+        EX_LAYERED | EX_NOACTIVATE | EX_TOPMOST | EX_TOOLWINDOW, "PaimonTVMouse", None,
+        WS_POPUP, 0, 0, 1, 1, None, None, module, None)
+    user32.SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA)  # at 0 it would get no clicks
+    return hwnd
+
+
+def message_loop():
+    msg = wintypes.MSG()
+    while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+        user32.DispatchMessageW(ctypes.byref(msg))
+
+
+def set_shape(hwnd, width, height, is_round):
+    """Windows owns the region afterwards, so it is not deleted here."""
+    region = gdi32.CreateEllipticRgn(0, 0, width + 1, height + 1) if is_round else None
+    user32.SetWindowRgn(hwnd, region, False)
+
+
+def notify_on_leave(hwnd):
+    user32.TrackMouseEvent(ctypes.byref(TRACKMOUSEEVENT(
+        ctypes.sizeof(TRACKMOUSEEVENT), TME_LEAVE, hwnd, 0)))
+
+
+def set_cursor(cursor_id):
+    user32.SetCursor(user32.LoadCursorW(None, cursor_id))

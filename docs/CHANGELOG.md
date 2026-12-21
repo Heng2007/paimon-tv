@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 14:10 - Overlay never takes focus from the game
+- Using the glass or the map no longer makes the game minimize.
+- The map works whenever the mouse is on it. In the game, hold Alt to get the cursor.
+- New hotkey Alt+` opens the map and goes back to the glass. Alt+Up now only locks and unlocks the glass.
+- The mouse is caught by an invisible window (`paimon/mouse.py`) that never becomes active.
+
 ### 14:02 - Map control moved to Alt+Up
 - Holding Alt over the map did nothing while the game was in front, so it was removed.
 - Alt+Up now switches the mouse to the map, and back to the game. Clicking the game also switches back.

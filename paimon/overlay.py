@@ -1,7 +1,8 @@
 """The overlay window: always on top, lockable, hideable, dark glass.
 
-It shows one of two views: the glass menu, or the round map. The map lets
-clicks through to the game until the lock key makes it active.
+It shows one of two views: the glass menu, or the round map. It never becomes
+the active window, because the game minimizes itself when it stops being that.
+Mouse input comes through mouse.py instead.
 
 It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
@@ -12,6 +13,7 @@ import time
 import webview
 
 from . import config, hotkeys, win32
+from .mouse import MouseCatcher
 
 
 class Overlay:
@@ -21,10 +23,10 @@ class Overlay:
         self.hwnd = None
         self.restore_rect = None  # where to go back to; set only while maximized
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
-        self.map_active = False  # the mouse works on the map, not the game
-        self.game = None  # window to give focus back to
+        self.mouse = None
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
+            "map": self.toggle_map,
             "lock": self.toggle_lock,
             "hide": self.toggle_hidden,
             "clearer": lambda: self.change_darkness(-10),
@@ -36,7 +38,7 @@ class Overlay:
             frameless=True, easy_drag=False)
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
-            self.open_map, self.close_map)
+            self.open_map, self.close_map, self.set_cursor)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -46,7 +48,9 @@ class Overlay:
         self.clear_background()
         if self.settings["rect"]:
             win32.set_rect(self.hwnd, self.settings["rect"])
-        self.apply_style()
+        win32.make_untouchable(self.hwnd)
+        self.mouse = MouseCatcher(self.window.native.browser.webview, win32.get_scale(self.hwnd))
+        self.refresh()
         hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey)
         threading.Thread(target=self.stay_on_top, daemon=True).start()
 
@@ -69,67 +73,33 @@ class Overlay:
     def on_hotkey(self, action):
         if self.hidden and action != "hide":
             return
-        if self.menu_rect and action != "hide":
-            if action == "lock":
-                self.set_map_active(not self.map_active)
-            return
+        if self.menu_rect and action not in ("hide", "map"):
+            return  # the rest are for the glass
         self.actions[action]()
 
-    def apply_style(self):
-        if self.menu_rect:
-            win32.set_mouse(self.hwnd, click_through=not self.map_active,
-                            can_focus=self.map_active)
-        else:
-            win32.set_mouse(self.hwnd, click_through=self.locked, can_focus=not self.locked)
+    def refresh(self):
+        """Put the overlay on top, and the mouse catcher exactly over it."""
+        if self.hidden:
+            self.mouse.place(None, False)
+            return
         win32.raise_to_top(self.hwnd)
+        rect = win32.get_rect(self.hwnd)  # None while minimized
+        if self.locked and not self.menu_rect:
+            rect = None
+        self.mouse.place(rect, is_round=bool(self.menu_rect))
 
     def update_page(self):
         """Tell the page how dark to be, and whether it is locked or maximized."""
         self.window.evaluate_js(f"""
             document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
             document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
-            document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
-            document.documentElement.classList.toggle('map-active', {str(self.map_active).lower()});""")
+            document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});""")
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
         while True:
-            time.sleep(2)
-            if not self.hidden:
-                win32.raise_to_top(self.hwnd)
-
-    def set_map_active(self, active):
-        """Active: the mouse works on the map. Otherwise clicks go to the game."""
-        if active:
-            self.remember_game()
-        else:
-            self.focus_game()
-        self.map_active = active
-        self.apply_style()
-        self.update_page()
-        if active:
-            win32.set_foreground(self.hwnd)  # also frees the mouse from the game
-            threading.Thread(target=self.watch_focus, daemon=True).start()
-
-    def watch_focus(self):
-        """Clicking back into the game also ends using the map."""
-        had_focus = False
-        while self.map_active:
-            focused = win32.get_foreground() == self.hwnd
-            if had_focus and not focused:
-                self.set_map_active(False)
-                return
-            had_focus = had_focus or focused
-            time.sleep(0.1)
-
-    def remember_game(self):
-        front = win32.get_foreground()
-        if front != self.hwnd:
-            self.game = front
-
-    def focus_game(self):
-        if self.game and win32.get_foreground() == self.hwnd:
-            win32.set_foreground(self.game)
+            time.sleep(0.5)
+            self.refresh()
 
     # -- called from the page (there is no title bar to do these) --
     def start_drag(self, edges):
@@ -152,10 +122,11 @@ class Overlay:
         if "bottom" in edges:
             bottom = max(bottom + dy, top + min_height)
         win32.set_rect(self.hwnd, [left, top, right, bottom])
+        self.refresh()
 
     def minimize(self):
-        self.focus_game()
         win32.minimize(self.hwnd)
+        self.refresh()
 
     def toggle_maximized(self):
         if self.restore_rect:
@@ -164,9 +135,15 @@ class Overlay:
             self.restore_rect = win32.get_rect(self.hwnd)
             rect = win32.get_monitor(self.hwnd, with_taskbar=False)
         win32.set_rect(self.hwnd, rect)
+        self.refresh()
         self.update_page()
 
+    def set_cursor(self, name):
+        self.mouse.set_cursor(name)
+
     def open_map(self):
+        if win32.is_minimized(self.hwnd):
+            win32.show(self.hwnd, True)
         left, top, right, bottom = win32.get_monitor(self.hwnd, with_taskbar=True)
         scale = (bottom - top) / 1080
         x, y, size = (round(n * scale) for n in config.MAP_CIRCLE)
@@ -174,47 +151,40 @@ class Overlay:
         self.window.evaluate_js(f"showMap({size})")
         win32.set_rect(self.hwnd, [left + x - size // 2, top + y - size // 2,
                                    left + x - size // 2 + size, top + y - size // 2 + size])
-        self.apply_style()
-        self.focus_game()
+        self.mouse.set_cursor("")
+        self.refresh()
 
     def close_map(self):
         """Back to the glass, unlocked."""
         rect, self.menu_rect = self.menu_rect, None
         if not rect:
             return
-        self.map_active = self.locked = False
-        self.remember_game()
+        self.locked = False
         win32.set_rect(self.hwnd, rect)
         self.window.evaluate_js("showMenu()")
-        self.apply_style()
+        self.refresh()
         self.update_page()
-        win32.set_foreground(self.hwnd)
 
     def close(self):
         self.window.destroy()
 
     # -- hotkey actions --
+    def toggle_map(self):
+        if self.menu_rect:
+            self.close_map()
+        else:
+            self.open_map()
+
     def toggle_lock(self):
         self.locked = not self.locked
-        if self.locked:
-            self.focus_game()
-            self.apply_style()
-        else:
-            self.remember_game()
-            self.apply_style()
-            win32.set_foreground(self.hwnd)  # also frees the mouse from the game
+        self.refresh()
         self.update_page()
 
     def toggle_hidden(self):
         # Minimized counts as hidden, so the key brings it back.
         self.hidden = not (self.hidden or win32.is_minimized(self.hwnd))
-        if self.hidden:
-            self.map_active = False
-            self.focus_game()
         win32.show(self.hwnd, not self.hidden)
-        if not self.hidden:
-            self.apply_style()
-            self.update_page()
+        self.refresh()
 
     def change_darkness(self, step):
         self.settings["darkness"] = min(100, max(0, self.settings["darkness"] + step))
