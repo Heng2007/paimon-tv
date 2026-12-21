@@ -9,6 +9,8 @@ import numpy as np
 
 from .worldmap import UNITS_PER_PIXEL
 
+cv2.setNumThreads(2)  # leave the rest of the processor to the game
+
 # The minimap on a 1920x1080 screen: center and half the width of the cut-out.
 CENTER = 168, 124
 RADIUS = 100
@@ -17,6 +19,7 @@ UNITS = 0.56
 # A match counts if it is this good, and this much better than the next best place.
 GOOD, MARGIN = 0.6, 0.08
 NEARBY = 400  # units around the last position to try first
+WALKED = 120  # units the player may have moved without teleporting
 COARSE, FINE = 2, 1  # map levels
 CANDIDATES = 30
 
@@ -74,13 +77,18 @@ class Locator:
         self.coarse = None  # version, image, left, top
         self.last = None
 
-    def locate(self, screenshot):
-        """(x, y, heading in degrees clockwise from north), or None if unsure."""
+    def locate(self, screenshot, may_search_everywhere):
+        """(x, y, heading in degrees clockwise from north), or None if unsure.
+
+        may_search_everywhere() is asked before the slow search of the whole map.
+        """
         minimap = cv2.resize(screenshot, (2 * RADIUS, 2 * RADIUS), interpolation=cv2.INTER_AREA)
         heading = self.heading(minimap)
         if heading is None:  # no arrow, so the minimap is not on screen
             return None
-        spot = self.search_nearby(minimap) or self.search_everywhere(minimap)
+        spot = self.search_nearby(minimap)
+        if not spot and may_search_everywhere():
+            spot = self.search_everywhere(minimap)
         if not spot:
             return None
         self.last = spot
@@ -125,8 +133,13 @@ class Locator:
         if not self.last:
             return None
         matches = self.fine_matches(minimap, *self.last, NEARBY, 5)
-        # Stricter, as the player may have teleported somewhere else.
-        return self.clear_winner(matches) if matches and matches[0][0] > 0.8 else None
+        spot = self.clear_winner(matches)
+        if not spot:
+            return None
+        # Further away it must be a very good match, as after a teleport the
+        # right place is not here at all.
+        walked = np.hypot(spot[0] - self.last[0], spot[1] - self.last[1]) < WALKED
+        return spot if walked or max(matches)[0] > 0.8 else None
 
     def search_everywhere(self, minimap):
         units = UNITS_PER_PIXEL[COARSE]

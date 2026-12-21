@@ -177,8 +177,10 @@ class Overlay:
     def map_file(self, name):
         return self.guide.map_file(name)
 
-    def locate(self):
-        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True))
+    def locate(self, automatic):
+        if automatic and (self.hidden or not self.menu_rect):
+            return {"unchanged": True}  # nobody is looking at the map
+        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True), automatic)
 
     def mark_found(self, number, is_found):
         result = self.guide.mark_found(number, is_found)

@@ -35,8 +35,8 @@ The overlay has two views:
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus not yet found, as the
-  user asked. Opening it or pressing refresh finds the player; it does not follow
-  them live. Buttons show with the mouse on the circle: refresh, got it, undo, zoom
+  user asked. It finds the player when opened or refreshed, then again every
+  2 seconds (the user chose this). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
   out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
   that is the game's own feature, not ours. The user wants this to work with one
   hand on the keyboard.
@@ -85,7 +85,13 @@ checklist, resin timer, character builds.
   (template matching, no trained model). It reads the screen only, never the game.
   The minimap covers 0.56 map units per pixel at 1080p. It returns nothing unless
   the best place clearly beats the second best, so prefer "unsure" over a guess if
-  you tune it. Whole map: about 3 s. Near the last position: under 0.1 s.
+  you tune it. Whole map: 3 to 4 s on two
+  processor threads. Near the last position: under 0.1 s.
+- Automatic refresh: the timer is in `ui/map.js`, the limits in `guide.py`. It does
+  nothing while the map is closed or hidden or the minimap looks the same, and
+  searches the whole map at most every 20 s, because that is heavy while a game
+  runs. If it loses the player, the last position stays, faded. Dragging or zooming
+  stops the view from following until refresh or got it is pressed.
 - Limits: open world of Teyvat only (no domains, caves or separate maps), minimap
   must keep north up, game must fill the screen, and open sea cannot be matched.
   Oculus height is unknown, so one may be above or below the player.
@@ -120,11 +126,13 @@ buttons, hotkeys, dragging (also with lost releases), saving, closing. The "scre
 was the user's own screenshots.
 
 Position: right on the user's three screenshots (all near Liyue Harbor), and on 54
-synthetic minimaps from all regions 41 right, 13 unsure, 0 wrong. Oculus positions
+synthetic minimaps from all regions 41 right, 13 unsure, 0 wrong
+(42 more after later changes: 33, 9, 0). Oculus positions
 line up with the map image.
 
 ## Not tested yet
 
+- How much the automatic refresh costs while the game runs.
 - Finding the player in the running game, in regions other than Liyue, at night, and
   on screens other than 1920x1080.
 - Whether the game reacts to clicks or drags on the overlay while Alt is held.

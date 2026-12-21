@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 15:13 - Map follows you every 2 seconds
+- While the round map is open, your position and the nearest oculus update by themselves every 2 seconds.
+- If it can't find you, your arrow fades and stays where you were last seen. It searches the whole map again at most every 20 seconds; the refresh button does it right away.
+- If you drag or zoom, the view stays put until you press refresh or got it.
+- Searching now uses at most two processor threads, to leave the rest to the game.
+
 ### 14:46 - Player position and nearest oculus
 - The round map now shows where you are and the nearest oculus you have not found, instead of the embedded website with every oculus.
 - Your position and direction are read from a screenshot of the game's minimap. The matching runs on your PC, and nothing is read from the game itself.

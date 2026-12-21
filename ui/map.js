@@ -4,6 +4,7 @@ const TILE = 256;
 const UNITS_PER_PIXEL = { 1: 2, 2: 4 };
 const MIN_ZOOM = 0.03, MAX_ZOOM = 3; // screen pixels per map unit
 const START_ZOOM = 1.2;              // the closest a refresh zooms in by itself
+const REFRESH_EVERY = 2000;          // milliseconds
 const PIN = 13;                      // half an oculus pin's width
 const EDGE_ROOM = 52;                // keeps the pin clear of the buttons
 
@@ -15,6 +16,9 @@ const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
 let player = null, oculus = null, lastFound = null, busy = false;
+let following = true;   // keep the player in the middle, until the user moves the map
+let lost = false;       // the player shown is where they were last seen
+let checking = false;   // an automatic refresh is running
 
 // size: diameter in real screen pixels.
 function showMap(size) {
@@ -33,7 +37,7 @@ function showProgress(percent) {
 
 async function refresh() {
   if (busy) return;
-  busy = true;
+  busy = following = true;
   message.textContent = 'Finding you…';
   try {
     if (!origin) {
@@ -42,7 +46,7 @@ async function refresh() {
       origin = ready.origin;
       message.textContent = 'Finding you…';
     }
-    show(await pywebview.api.locate());
+    show(await pywebview.api.locate(false));
   } catch (error) {
     message.textContent = 'Something went wrong. Press refresh to try again.';
     console.error(error);
@@ -51,23 +55,43 @@ async function refresh() {
   }
 }
 
+// Follows the player. If it loses them, the last position stays, faded.
+setInterval(async () => {
+  if (busy || checking || !origin || !root.classList.contains('show-map')) return;
+  checking = true;
+  try {
+    const result = await pywebview.api.locate(true);
+    if (busy || result.unchanged) return;
+    if (!result.error) show(result);
+    else if (player && !lost) { lost = true; draw(); }
+  } finally {
+    checking = false;
+  }
+}, REFRESH_EVERY);
+
 function show(result) {
   message.textContent = result.error || '';
+  lost = !!result.error;
   if (!result.error) {
     ({ player, oculus } = result);
     if (!oculus) message.textContent = 'You found every oculus!';
-    // The player in the middle, zoomed so the oculus fits too.
-    const room = map.clientWidth / 2 - EDGE_ROOM;
-    const distance = oculus ? Math.hypot(oculus.x - player.x, oculus.y - player.y) : 0;
-    view = { x: player.x, y: player.y, zoom: clampZoom(Math.min(START_ZOOM, room / (distance || 1))) };
+    if (following) center();
   }
   undo.hidden = !lastFound;
   draw();
 }
 
+// The player in the middle, zoomed so the oculus fits too.
+function center() {
+  const room = map.clientWidth / 2 - EDGE_ROOM;
+  const distance = oculus ? Math.hypot(oculus.x - player.x, oculus.y - player.y) : 0;
+  view = { x: player.x, y: player.y, zoom: clampZoom(Math.min(START_ZOOM, room / (distance || 1))) };
+}
+
 async function markFound(number, isFound) {
   if (busy || !player || !number) return;
   lastFound = isFound ? number : null;
+  following = true;
   show(await pywebview.api.mark_found(number, isFound));
 }
 
@@ -142,6 +166,7 @@ function paintPlayer(pen, x, y) {
     pen.fill();
   };
   pen.save();
+  pen.globalAlpha = lost ? 0.5 : 1;
   pen.translate(x, y);
   pen.rotate(player.heading * Math.PI / 180);
   pen.shadowColor = '#0088cc';
@@ -156,6 +181,7 @@ function paintPlayer(pen, x, y) {
 
 // ---- Mouse ----
 function zoomBy(factor, x = map.clientWidth / 2, y = map.clientHeight / 2) {
+  following = false;
   const zoom = clampZoom(view.zoom * factor);
   // Keep the spot under the mouse where it is.
   const shift = 1 / view.zoom - 1 / zoom;
@@ -171,6 +197,7 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   if (!grabbed) return;
+  following = false;
   view.x -= (e.clientX - grabbed.clientX) / view.zoom;
   view.y -= (e.clientY - grabbed.clientY) / view.zoom;
   grabbed = e;
