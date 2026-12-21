@@ -4,7 +4,6 @@ const TILE = 256;
 const UNITS_PER_PIXEL = { 1: 2, 2: 4 };
 const MIN_ZOOM = 0.03, MAX_ZOOM = 3; // screen pixels per map unit
 const START_ZOOM = 1.2;              // the closest a refresh zooms in by itself
-const REFRESH_EVERY = 2000;          // milliseconds
 const PIN = 13;                      // half an oculus pin's width
 const EDGE_ROOM = 52;                // keeps the pin clear of the buttons
 
@@ -56,7 +55,7 @@ async function refresh() {
 }
 
 // Follows the player. If it loses them, the last position stays, faded.
-setInterval(async () => {
+async function refreshQuietly() {
   if (busy || checking || !origin || !root.classList.contains('show-map')) return;
   checking = true;
   try {
@@ -67,7 +66,25 @@ setInterval(async () => {
   } finally {
     checking = false;
   }
-}, REFRESH_EVERY);
+}
+
+// ---- How often, chosen on the glass ----
+const choices = [...document.querySelectorAll('#refresh-setting button')];
+let refreshEvery = 0, timer = null; // seconds
+
+function showRefresh(seconds) {
+  if (seconds === refreshEvery) return;
+  refreshEvery = seconds;
+  clearInterval(timer);
+  timer = setInterval(refreshQuietly, seconds * 1000);
+  for (const choice of choices) {
+    choice.setAttribute('aria-pressed', Number(choice.dataset.seconds) === seconds);
+  }
+}
+
+for (const choice of choices) {
+  choice.onclick = () => pywebview.api.set_refresh(Number(choice.dataset.seconds));
+}
 
 function show(result) {
   message.textContent = result.error || '';

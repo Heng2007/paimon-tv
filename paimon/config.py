@@ -23,8 +23,10 @@ MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
-# darkness of the glass in %; found: ids of the oculi already collected
-DEFAULTS = {"darkness": 90, "rect": None, "found": []}
+REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
+# darkness: of the glass in %. found: ids of the oculi already collected.
+# refresh: seconds between automatic refreshes of the round map.
+DEFAULTS = {"darkness": 90, "rect": None, "found": [], "refresh": 2}
 
 
 def load_settings():

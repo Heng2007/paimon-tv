@@ -7,6 +7,7 @@ Mouse input comes through mouse.py instead.
 It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
 """
+import functools
 import threading
 import time
 
@@ -17,11 +18,24 @@ from .guide import Guide
 from .mouse import MouseCatcher
 
 
+def one_at_a_time(method):
+    """Hotkeys, clicks and the timer run on different threads. Without this, two
+    at once could mix up the sizes of the glass and the map.
+    """
+    @functools.wraps(method)
+    def wrapper(self, *args):
+        with self.lock:
+            return method(self, *args)
+    return wrapper
+
+
 class Overlay:
     def __init__(self):
         self.settings = config.load_settings()
         self.locked = self.hidden = False
         self.hwnd = None
+        self.lock = threading.RLock()
+        self.drag_start = None
         self.restore_rect = None  # where to go back to; set only while maximized
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
         self.mouse = None
@@ -41,7 +55,8 @@ class Overlay:
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
-            self.prepare_map, self.map_file, self.locate, self.mark_found)
+            self.prepare_map, self.map_file, self.locate, self.mark_found,
+            self.set_refresh)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -80,6 +95,7 @@ class Overlay:
             return  # the rest are for the glass
         self.actions[action]()
 
+    @one_at_a_time
     def refresh(self):
         """Put the overlay on top, and the mouse catcher exactly over it."""
         if self.hidden:
@@ -92,11 +108,12 @@ class Overlay:
         self.mouse.place(rect, is_round=bool(self.menu_rect))
 
     def update_page(self):
-        """Tell the page how dark to be, and whether it is locked or maximized."""
+        """Tell the page the settings, and whether it is locked or maximized."""
         self.window.evaluate_js(f"""
             document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
             document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
-            document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});""")
+            document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
+            showRefresh({self.settings["refresh"]});""")
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -105,11 +122,17 @@ class Overlay:
             self.refresh()
 
     # -- called from the page (there is no title bar to do these) --
+    @one_at_a_time
     def start_drag(self, edges):
         """edges: which sides to resize, e.g. "top left"; empty moves the window."""
+        if self.menu_rect:
+            return
         self.drag_start = edges.split(), win32.get_cursor(), win32.get_rect(self.hwnd)
 
+    @one_at_a_time
     def drag(self):
+        if not self.drag_start:  # the map was opened during the drag
+            return
         edges, (x0, y0), (left, top, right, bottom) = self.drag_start
         x, y = win32.get_cursor()
         dx, dy = x - x0, y - y0
@@ -127,11 +150,15 @@ class Overlay:
         win32.set_rect(self.hwnd, [left, top, right, bottom])
         self.refresh()
 
+    @one_at_a_time
     def minimize(self):
         win32.minimize(self.hwnd)
         self.refresh()
 
+    @one_at_a_time
     def toggle_maximized(self):
+        if self.menu_rect:
+            return
         if self.restore_rect:
             rect, self.restore_rect = self.restore_rect, None
         else:
@@ -144,7 +171,11 @@ class Overlay:
     def set_cursor(self, name):
         self.mouse.set_cursor(name)
 
+    @one_at_a_time
     def open_map(self):
+        if self.menu_rect:
+            return
+        self.drag_start = None
         if win32.is_minimized(self.hwnd):
             win32.show(self.hwnd, True)
         left, top, right, bottom = win32.get_monitor(self.hwnd, with_taskbar=True)
@@ -158,6 +189,7 @@ class Overlay:
         self.mouse.set_cursor("")
         self.refresh()
 
+    @one_at_a_time
     def close_map(self):
         """Back to the glass, unlocked."""
         rect, self.menu_rect = self.menu_rect, None
@@ -182,6 +214,14 @@ class Overlay:
             return {"unchanged": True}  # nobody is looking at the map
         return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True), automatic)
 
+    @one_at_a_time
+    def set_refresh(self, seconds):
+        if seconds in config.REFRESH_CHOICES:
+            self.settings["refresh"] = seconds
+            config.save_settings(self.settings)
+            self.update_page()
+
+    @one_at_a_time
     def mark_found(self, number, is_found):
         result = self.guide.mark_found(number, is_found)
         config.save_settings(self.settings)
@@ -191,23 +231,27 @@ class Overlay:
         self.window.destroy()
 
     # -- hotkey actions --
+    @one_at_a_time
     def toggle_map(self):
         if self.menu_rect:
             self.close_map()
         else:
             self.open_map()
 
+    @one_at_a_time
     def toggle_lock(self):
         self.locked = not self.locked
         self.refresh()
         self.update_page()
 
+    @one_at_a_time
     def toggle_hidden(self):
         # Minimized counts as hidden, so the key brings it back.
         self.hidden = not (self.hidden or win32.is_minimized(self.hwnd))
         win32.show(self.hwnd, not self.hidden)
         self.refresh()
 
+    @one_at_a_time
     def change_darkness(self, step):
         self.settings["darkness"] = min(100, max(0, self.settings["darkness"] + step))
         self.update_page()

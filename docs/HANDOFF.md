@@ -31,12 +31,13 @@ commit `d3b694d`.
 
 The overlay has two views:
 
-- **Glass menu**: dark glass with window buttons and one option, Oculus. The user
+- **Glass menu**: dark glass with window buttons, the Oculus button, and how often the
+  round map refreshes (0.5, 1, 2 or 5 s; the user chose these). The user
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus not yet found, as the
-  user asked. It finds the player when opened or refreshed, then again every
-  2 seconds (the user chose this). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
+  user asked. It finds the player when opened or refreshed, then again as
+  often as set on the glass (2 s unless changed). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
   out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
   that is the game's own feature, not ours. The user wants this to work with one
   hand on the keyboard.
@@ -114,7 +115,11 @@ checklist, resin timer, character builds.
   would need its own solution.
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
-- Hotkey actions run on the hotkey thread, not the UI thread.
+- Hotkeys, page calls and the timer run on different threads, none of them the UI
+  thread. Anything in `overlay.py` that changes the window or its state needs
+  `@one_at_a_time`; without it, opening the map twice at once lost the glass's size.
+- Measured cost of the refresh, share of one processor core: 0.5 s 22%, 1 s 11%,
+  2 s 5%, 5 s 3%. This is the Python process only, with the minimap changing every time.
 - While locked, the overlay cannot be clicked, so anything needed during play
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.
@@ -129,6 +134,9 @@ Position: right on the user's three screenshots (all near Liyue Harbor), and on 
 synthetic minimaps from all regions 41 right, 13 unsure, 0 wrong
 (42 more after later changes: 33, 9, 0). Oculus positions
 line up with the map image.
+
+Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
+correct; 466 refreshes in a row were all right with no growth in memory or handles.
 
 ## Not tested yet
 

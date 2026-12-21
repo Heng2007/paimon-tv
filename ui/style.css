@@ -74,6 +74,27 @@ body {
   background: rgb(255 255 255 / 22%);
 }
 
+#refresh-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+#refresh-setting span {
+  margin-right: 6px;
+}
+
+#menu #refresh-setting button {
+  padding: 6px 12px;
+}
+
+#menu button[aria-pressed="true"] {
+  border-color: #e3c27a;
+  background: rgb(227 194 122 / 25%);
+}
+
 /* ---- Map view: only the circle is painted ---- */
 .show-map body {
   border-color: transparent;

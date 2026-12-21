@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 15:22 - Setting for how often the map refreshes
+- Added "Map refresh" to the glass: 0.5 s, 1 s, 2 s or 5 s. The choice is remembered; it starts at 2 s.
+- Fixed: opening the map twice at almost the same moment could shrink the glass to the size of the map.
+- The app reserves about 640 MB less memory.
+
 ### 15:13 - Map follows you every 2 seconds
 - While the round map is open, your position and the nearest oculus update by themselves every 2 seconds.
 - If it can't find you, your arrow fades and stays where you were last seen. It searches the whole map again at most every 20 seconds; the refresh button does it right away.
