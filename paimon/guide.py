@@ -9,7 +9,7 @@ from . import win32
 from .locate import Locator, minimap_area
 from .worldmap import WorldMap
 
-FULL_SEARCH_EVERY = 20  # seconds, at most, for automatic refreshes
+FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
 SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
 
 
@@ -47,7 +47,8 @@ class Guide:
             picture = pixels[:, :, :3].copy()
             if automatic and self.is_same(picture):
                 return {"unchanged": True}
-            spot = self.locator.locate(picture, lambda: self.may_search_everywhere(automatic))
+            spot = self.locator.locate(
+                picture, lambda: self.may_search_everywhere(automatic), thorough=not automatic)
             self.last_picture = picture if spot else None
         if not spot:
             return {"error": "Can't tell where you are. Move a little, then press refresh."}

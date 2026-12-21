@@ -84,13 +84,16 @@ checklist, resin timer, character builds.
   mouse handling; buttons, links and inputs are already excluded.
 - Player position: `locate.py` compares a screenshot of the minimap with the map
   (template matching, no trained model). It reads the screen only, never the game.
-  The minimap covers 0.56 map units per pixel at 1080p. It returns nothing unless
+  The game zooms the minimap differently in different places: 0.56 map units per
+  pixel near Liyue Harbor, 1.67 at the Court of Fontaine (at 1080p). Both are always
+  tried; the refresh button also tries zooms not seen yet. If the user reports a
+  place it never finds, measure the zoom there first. It returns nothing unless
   the best place clearly beats the second best, so prefer "unsure" over a guess if
-  you tune it. Whole map: 3 to 4 s on two
-  processor threads. Near the last position: under 0.1 s.
+  you tune it. Whole map: 2 s per zoom on
+  two processor threads. Near the last position: about 0.1 s.
 - Automatic refresh: the timer is in `ui/map.js`, the limits in `guide.py`. It does
   nothing while the map is closed or hidden or the minimap looks the same, and
-  searches the whole map at most every 20 s, because that is heavy while a game
+  searches the whole map at most every 10 s, because that is heavy while a game
   runs. If it loses the player, the last position stays, faded. Dragging or zooming
   stops the view from following until refresh or got it is pressed.
 - Limits: open world of Teyvat only (no domains, caves or separate maps), minimap
@@ -124,15 +127,22 @@ checklist, resin timer, character builds.
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.
 
+## Next
+
+Backup for when the minimap cannot be matched, the user's idea: the user opens the
+game's big map (M) and the app reads the position from that. The app must not press
+keys in the game. Waiting for a screenshot of the big map from the user.
+
 ## Tested
 
 On an invisible desktop, with mouse messages posted to the catcher: all glass and map
 buttons, hotkeys, dragging (also with lost releases), saving, closing. The "screen"
 was the user's own screenshots.
 
-Position: right on the user's three screenshots (all near Liyue Harbor), and on 54
-synthetic minimaps from all regions 41 right, 13 unsure, 0 wrong
-(42 more after later changes: 33, 9, 0). Oculus positions
+Position: right on the user's four screenshots (three near Liyue Harbor, one at night
+at the Court of Fontaine). On synthetic minimaps from all regions, about a quarter
+are "unsure" and none were wrong, at both zooms. Earlier synthetic tests assumed one
+zoom and so missed that bug: real screenshots matter more. Oculus positions
 line up with the map image.
 
 Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
@@ -141,7 +151,7 @@ correct; 466 refreshes in a row were all right with no growth in memory or handl
 ## Not tested yet
 
 - How much the automatic refresh costs while the game runs.
-- Finding the player in the running game, in regions other than Liyue, at night, and
-  on screens other than 1920x1080.
+- Regions other than Liyue and Fontaine, other minimap zooms, and screens other than
+  1920x1080.
 - Whether the game reacts to clicks or drags on the overlay while Alt is held.
 - First start with the new packages through `Paimon TV.bat` on the user's PC.

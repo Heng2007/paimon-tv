@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 15:34 - Fixed: never finding the player in some places
+- The game zooms its minimap out in some places, such as the Court of Fontaine, and the app only knew the closer zoom. It now handles both.
+- The refresh button also tries zooms that have not been seen yet.
+- Searching the whole map is about twice as fast, and is retried every 10 seconds instead of 20.
+
 ### 15:22 - Setting for how often the map refreshes
 - Added "Map refresh" to the glass: 0.5 s, 1 s, 2 s or 5 s. The choice is remembered; it starts at 2 s.
 - Fixed: opening the map twice at almost the same moment could shrink the glass to the size of the map.

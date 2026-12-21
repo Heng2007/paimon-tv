@@ -22,7 +22,8 @@ TILES = "https://act-webstatic.hoyoverse.com/map_manage/map/2"
 OCULI = {5: "Anemoculus", 6: "Geoculus", 194: "Electroculus", 403: "Dendroculus",
          508: "Hydroculus", 626: "Pyroculus", 694: "Lunoculus", 833: "Cryoculus"}
 TILE = 256
-UNITS_PER_PIXEL = {1: 2, 2: 4}  # map level: how many map units one pixel covers
+# Map level: how many map units one pixel covers. Level 3 is made from level 2.
+UNITS_PER_PIXEL = {1: 2, 2: 4, 3: 8}
 EMPTY_TILE = 100  # the server sends a tiny file where there is no map
 
 

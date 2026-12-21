@@ -7,21 +7,24 @@ than guess.
 import cv2
 import numpy as np
 
-from .worldmap import UNITS_PER_PIXEL
+from .worldmap import TILE, UNITS_PER_PIXEL
 
 cv2.setNumThreads(2)  # leave the rest of the processor to the game
 
 # The minimap on a 1920x1080 screen: center and half the width of the cut-out.
 CENTER = 168, 124
 RADIUS = 100
-# One minimap pixel covers this many map units.
-UNITS = 0.56
+# Map units covered by one minimap pixel. The game zooms the minimap differently in
+# different places; both of these were measured from screenshots.
+ZOOMS = 1.67, 0.56
+OTHER_ZOOMS = 1.15, 1.4, 2.0, 2.35, 0.8  # in case there are more
+FINE_TUNE = 0.92, 0.96, 1.04, 1.08  # tried around each of those
 # A match counts if it is this good, and this much better than the next best place.
 GOOD, MARGIN = 0.6, 0.08
 NEARBY = 400  # units around the last position to try first
 WALKED = 120  # units the player may have moved without teleporting
-COARSE, FINE = 2, 1  # map levels
-CANDIDATES = 30
+COARSE = 3  # map level for searching everywhere
+CANDIDATES = 150  # places from the coarse search to look at closely
 
 # The player arrow pointing north, in minimap pixels from the center.
 ARROW = np.array([(0, -12), (11, 9), (4, 7.5), (0, 11), (-4, 7.5), (-11, 9)], np.float32)
@@ -75,24 +78,36 @@ class Locator:
     def __init__(self, world):
         self.world = world
         self.coarse = None  # version, image, left, top
-        self.last = None
+        self.last = None  # x, y
+        self.zoom = ZOOMS[0]
 
-    def locate(self, screenshot, may_search_everywhere):
+    def locate(self, screenshot, may_search_everywhere, thorough=False):
         """(x, y, heading in degrees clockwise from north), or None if unsure.
 
         may_search_everywhere() is asked before the slow search of the whole map.
+        thorough also tries zooms not seen before, which takes several times longer.
         """
         minimap = cv2.resize(screenshot, (2 * RADIUS, 2 * RADIUS), interpolation=cv2.INTER_AREA)
         heading = self.heading(minimap)
         if heading is None:  # no arrow, so the minimap is not on screen
             return None
-        spot = self.search_nearby(minimap)
+        zooms = [self.zoom, *(zoom for zoom in ZOOMS if zoom != self.zoom)]  # the last one first
+        spot = self.search(self.search_nearby, minimap, zooms)
         if not spot and may_search_everywhere():
-            spot = self.search_everywhere(minimap)
+            spot = self.search(self.search_everywhere, minimap, zooms)
+            if not spot and thorough:
+                rest = [zoom for zoom in OTHER_ZOOMS if zoom not in zooms]
+                spot = self.search(self.search_around_zoom, minimap, rest)
         if not spot:
             return None
-        self.last = spot
-        return *spot, heading
+        x, y, self.zoom = spot
+        self.last = x, y
+        return x, y, heading
+
+    @staticmethod
+    def search(method, minimap, zooms):
+        """The first (x, y, zoom) that method finds, or None."""
+        return next(filter(None, (method(minimap, zoom) for zoom in zooms)), None)
 
     def heading(self, minimap):
         middle = minimap[RADIUS - 20:RADIUS + 20, RADIUS - 20:RADIUS + 20]
@@ -108,16 +123,17 @@ class Locator:
         best = max(range(0, 360, 3), key=overlap)
         return best if overlap(best) > 0.45 else None
 
-    def fine_matches(self, minimap, x, y, reach, count):
-        """Matches as (score, x, y) in units, within reach of a position."""
-        units = UNITS_PER_PIXEL[FINE]
-        size = round(2 * RADIUS * UNITS / units)
+    def matches_near(self, minimap, zoom, x, y, reach, count):
+        """Matches as (score, x, y, zoom) in units, within reach of a position."""
+        level = 1 if zoom < 1 else 2
+        units = UNITS_PER_PIXEL[level]
+        size = round(2 * RADIUS * zoom / units)
         ox, oy = self.world.info["origin"]
         left = round((x + ox - reach) / units - size / 2)
         top = round((y + oy - reach) / units - size / 2)
         side = size + round(2 * reach / units)
-        fit = compare(self.world.image(FINE, left, top, side, side), minimap, size)
-        return [(score, (left + px + size / 2) * units - ox, (top + py + size / 2) * units - oy)
+        fit = compare(self.world.image(level, left, top, side, side), minimap, size)
+        return [(score, (left + px + size / 2) * units - ox, (top + py + size / 2) * units - oy, zoom)
                 for score, px, py in peaks(fit, count, 12)]
 
     @staticmethod
@@ -125,14 +141,15 @@ class Locator:
         matches = sorted(matches, reverse=True)
         if not matches or matches[0][0] < GOOD:
             return None
-        score, x, y = matches[0]
-        rivals = [m[0] for m in matches if abs(m[1] - x) + abs(m[2] - y) > 40]
-        return (x, y) if score - max(rivals, default=0) >= MARGIN else None
+        score, x, y, zoom = matches[0]
+        # The same place found twice is not a rival.
+        rivals = [m[0] for m in matches if abs(m[1] - x) + abs(m[2] - y) > 70 * zoom]
+        return (x, y, zoom) if score - max(rivals, default=0) >= MARGIN else None
 
-    def search_nearby(self, minimap):
+    def search_nearby(self, minimap, zoom):
         if not self.last:
             return None
-        matches = self.fine_matches(minimap, *self.last, NEARBY, 5)
+        matches = self.matches_near(minimap, zoom, *self.last, NEARBY, 5)
         spot = self.clear_winner(matches)
         if not spot:
             return None
@@ -141,27 +158,40 @@ class Locator:
         walked = np.hypot(spot[0] - self.last[0], spot[1] - self.last[1]) < WALKED
         return spot if walked or max(matches)[0] > 0.8 else None
 
-    def search_everywhere(self, minimap):
-        units = UNITS_PER_PIXEL[COARSE]
-        size = round(2 * RADIUS * UNITS / units)
-        ox, oy = self.world.info["origin"]
-        image, left, top = self.coarse_map()
-        fit = compare(image, minimap, size)
-        matches = []
-        for _, px, py in peaks(fit, CANDIDATES, 6):
-            matches += self.fine_matches(minimap, (left + px + size / 2) * units - ox,
-                                         (top + py + size / 2) * units - oy, 16, 1)
+    def search_everywhere(self, minimap, zoom):
+        return self.clear_winner(self.matches_everywhere(minimap, zoom))
+
+    def search_around_zoom(self, minimap, zoom):
+        matches = self.matches_everywhere(minimap, zoom)
+        for _, x, y, _ in sorted(matches, reverse=True)[:8]:
+            for factor in FINE_TUNE:
+                matches += self.matches_near(minimap, zoom * factor, x, y, 24, 1)
         return self.clear_winner(matches)
 
+    def matches_everywhere(self, minimap, zoom):
+        units = UNITS_PER_PIXEL[COARSE]
+        size = round(2 * RADIUS * zoom / units)
+        ox, oy = self.world.info["origin"]
+        image, left, top = self.coarse_map()
+        matches = []
+        for _, px, py in peaks(compare(image, minimap, size), CANDIDATES, 3):
+            matches += self.matches_near(minimap, zoom, left + (px + size / 2) * units - ox,
+                                         top + (py + size / 2) * units - oy, 2 * units, 1)
+        return matches
+
     def coarse_map(self):
-        """The whole map in one image, without the empty space around it."""
+        """The whole map in one small image, without the empty space around it, and
+        where its top left corner is, in units from the corner of the full map.
+        """
         version = self.world.info["version"]
         if not self.coarse or self.coarse[0] != version:
-            tiles = [(x, y) for level, x, y in self.world.info["tiles"] if level == COARSE]
+            tiles = [(x, y) for level, x, y in self.world.info["tiles"] if level == 2]
             xs, ys = zip(*tiles)
-            left, top = min(xs) * 256, min(ys) * 256
-            image = self.world.image(COARSE, left, top, (max(xs) + 1) * 256 - left, (max(ys) + 1) * 256 - top)
+            left, top = min(xs) * TILE, min(ys) * TILE
+            image = self.world.image(2, left, top, (max(xs) + 1) * TILE - left, (max(ys) + 1) * TILE - top)
             ys, xs = np.nonzero(image[::8, ::8].max(axis=2) > 40)  # brighter than the border
             x0, y0, x1, y1 = xs.min() * 8, ys.min() * 8, xs.max() * 8 + 8, ys.max() * 8 + 8
-            self.coarse = version, image[y0:y1, x0:x1].copy(), left + x0, top + y0
+            small = cv2.resize(image[y0:y1, x0:x1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+            units = UNITS_PER_PIXEL[2]
+            self.coarse = version, small, int(left + x0) * units, int(top + y0) * units
         return self.coarse[1:]
