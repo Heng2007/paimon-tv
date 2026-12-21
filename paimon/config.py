@@ -18,6 +18,9 @@ KEYS = {
 REPEATABLE = {"clearer", "darker"}  # keep firing while held down
 
 MIN_SIZE = (240, 135)
+# Round map, just under the game's minimap: center x, center y, diameter.
+# Measured on a 1920x1080 screen, scaled to the real screen height.
+MAP_CIRCLE = (165, 390, 230)
 DEFAULTS = {"darkness": 90, "rect": None}  # darkness of the glass in %
 
 

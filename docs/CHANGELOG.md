@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 13:57 - Oculus map
+- Added an Oculus button on the glass. It replaces the glass with a round map under the game's minimap, showing all eight kinds of oculus.
+- Hold Alt with the mouse on the map to scroll to zoom, drag to move, or click the back button. Otherwise clicks go to the game.
+- Alt+Up goes back from the map to the glass.
+
 ### 13:42 - Dark glass again, with window buttons
 - The glass is the original dark color at 90%, still without the title bar.
 - Added minimize and maximize next to close, in the top right corner while unlocked.

@@ -1,6 +1,7 @@
 /* The window is see-through: anything not painted here shows the game. */
 :root {
   --darkness: 90%; /* set by the app, Alt+- and Alt+= */
+  --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets"; /* Windows' own icons */
 }
 
 body {
@@ -37,7 +38,7 @@ body {
   border-radius: 6px;
   background: rgb(0 0 0 / 35%);
   color: #fff;
-  font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets"; /* Windows' own icons */
+  font: 10px var(--icons);
 }
 
 #window-buttons button:hover {
@@ -54,4 +55,90 @@ body {
 
 .maximized #maximize::before {
   content: "\E923"; /* restore */
+}
+
+#menu {
+  padding: 48px 20px 20px;
+}
+
+#menu button {
+  padding: 10px 18px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 10%);
+  color: inherit;
+  font: inherit;
+}
+
+#menu button:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+/* ---- Map view: only the circle is painted ---- */
+.show-map body {
+  border-color: transparent;
+  background: none;
+}
+
+.show-map #menu,
+.show-map #window-buttons {
+  display: none;
+}
+
+/* Hidden, not removed, so the map keeps its place and zoom. */
+#map {
+  visibility: hidden;
+  position: fixed;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--circle);
+  height: var(--circle);
+  overflow: hidden;
+  border: 2px solid rgb(255 255 255 / 60%);
+  border-radius: 50%;
+  background: #16181d;
+}
+
+.show-map #map {
+  visibility: visible;
+}
+
+.map-active #map {
+  border-color: #e3c27a; /* the mouse works on the map now */
+}
+
+/* Drawn larger than the circle and shrunk, so the pins are small enough. The
+   extra margin pushes the site's own corner label outside the circle. */
+#map iframe {
+  --scale: 0.6;
+  --margin: 45px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--circle) / var(--scale) + 2 * var(--margin));
+  height: calc(var(--circle) / var(--scale) + 2 * var(--margin));
+  border: 0;
+  transform: translate(-50%, -50%) scale(var(--scale));
+}
+
+#back {
+  display: none;
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  z-index: 1;
+  width: 32px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font: 11px var(--icons);
+  transform: translateX(-50%);
+}
+
+.map-active #back {
+  display: block;
 }

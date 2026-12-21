@@ -32,6 +32,8 @@ user32.IsWindow.argtypes = [wintypes.HWND]
 user32.IsIconic.argtypes = [wintypes.HWND]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 user32.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD]
 user32.MonitorFromRect.restype = wintypes.HANDLE
@@ -59,6 +61,7 @@ MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
+VK_ALT = 0x12
 
 VK = {
     "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "Home": 0x24,
@@ -82,13 +85,16 @@ def message_box(text):
 
 
 # ---- Window ----
-def set_click_through(hwnd, on):
-    """On: the mouse goes to whatever is underneath."""
+def set_mouse(hwnd, click_through, can_focus):
+    """click_through: the mouse goes to whatever is underneath.
+    can_focus: clicking the window takes the keyboard from the game.
+    """
     ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | EX_LAYERED
-    if on:
-        ex |= EX_TRANSPARENT | EX_NOACTIVATE
-    else:
-        ex &= ~(EX_TRANSPARENT | EX_NOACTIVATE)
+    ex &= ~(EX_TRANSPARENT | EX_NOACTIVATE)
+    if click_through:
+        ex |= EX_TRANSPARENT
+    if not can_focus:
+        ex |= EX_NOACTIVATE
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
     user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)  # layered windows need this to draw
 
@@ -122,13 +128,13 @@ def is_minimized(hwnd):
     return bool(user32.IsIconic(hwnd))
 
 
-def get_work_area(hwnd):
-    """The window's monitor without the taskbar, as a rect."""
+def get_monitor(hwnd, with_taskbar):
+    """The window's monitor as a rect."""
     info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
     monitor = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
     user32.GetMonitorInfoW(monitor, ctypes.byref(info))
-    work = info.rcWork
-    return [work.left, work.top, work.right, work.bottom]
+    area = info.rcMonitor if with_taskbar else info.rcWork
+    return [area.left, area.top, area.right, area.bottom]
 
 
 def get_rect(hwnd):
@@ -151,6 +157,10 @@ def get_cursor():
     point = wintypes.POINT()
     user32.GetCursorPos(ctypes.byref(point))
     return point.x, point.y
+
+
+def alt_is_down():
+    return user32.GetAsyncKeyState(VK_ALT) < 0
 
 
 def get_foreground():

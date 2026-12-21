@@ -6,11 +6,19 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <main id="menu">
+    <button id="oculus">Oculus</button>
+  </main>
   <div id="window-buttons">
     <button id="minimize" title="Minimize">&#xE921;</button>
     <button id="maximize" title="Maximize / restore"></button>
     <button id="close" title="Close">&#xE8BB;</button>
   </div>
+  <div id="map" class="no-drag">
+    <!-- map.js adds the map itself the first time it is opened -->
+    <button id="back" title="Back (Alt+Up)">&#xE72B;</button>
+  </div>
   <script src="window.js"></script>
+  <script src="map.js"></script>
 </body>
 </html>

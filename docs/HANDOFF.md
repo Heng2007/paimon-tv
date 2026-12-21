@@ -14,7 +14,8 @@ Last updated: 2026-12-21.
    this file if anything here is no longer true.
 4. Never read, hook, or inject into the game process, and never use a keyboard
    hook. Genshin Impact has anti-cheat. The overlay must stay an ordinary window
-   that uses `RegisterHotKey`.
+   that uses `RegisterHotKey`. The one extra is `watch_alt`, which only asks
+   Windows whether Alt is down while the map is open.
 
 ## Goal
 
@@ -25,16 +26,23 @@ commit `d3b694d`.
 
 ## Where things stand
 
-The app is an empty dark-glass overlay. The user tried
-clear glass and chose dark. It is ready for features. The user has not yet
-chosen the first one. A daily checklist, resin timer, character builds and a map
-were suggested to them, but none is decided.
+The overlay has two views:
+
+- **Glass menu**: dark glass with window buttons and one option, Oculus. The user
+  tried clear glass and chose dark. New options go here as buttons.
+- **Round map**: opened by Oculus. The glass disappears and a circle under the
+  game's minimap shows all oculi. Clicks go through to the game, except while Alt
+  is held with the mouse on the circle: then scroll zooms, drag pans, and a back
+  button shows. The user said not to worry about the player's location for now.
+
+Ideas mentioned but not decided: marker choices other than oculi, a daily
+checklist, resin timer, character builds.
 
 | Hotkey | Action |
 |---|---|
-| Alt+Up | Lock / unlock (locked = clicks go to the game) |
+| Alt+Up | Glass: lock / unlock (locked = clicks go to the game). Map: back to the glass |
 | Alt+\ | Hide / show |
-| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%) |
+| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
 
 ## Code map
 
@@ -61,6 +69,12 @@ were suggested to them, but none is decided.
   resizing (edges) and the minimize, maximize and close buttons, by calling the
   functions that `overlay.py` exposes. The user does not want a title bar band. Put `class="no-drag"` on content that needs its own
   mouse handling; buttons, links and inputs are already excluded.
+- The map is the site's official embed in an iframe (`ui/map.js`), documented at
+  https://genshin-impact-map.appsample.com/help/embed/. It has no public API, so
+  do not use its private data servers. The iframe is hidden, not removed, when the
+  map closes, so its place and zoom are kept. Its corner label is cropped on purpose.
+- The circle's place and size are `MAP_CIRCLE` in `config.py`.
+- While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
 - Hotkey actions run on the hotkey thread, not the UI thread.
 - While locked, the overlay cannot be clicked, so anything needed during play
   must be readable at a glance or have a hotkey.
@@ -70,7 +84,8 @@ were suggested to them, but none is decided.
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
 hide and show, darkness, always on top, settings saved on close, and move, resize,
-minimize, maximize and close with simulated mouse events.
+minimize, maximize and close with simulated mouse events. Map: opening, Alt on and
+off the circle, zoom, back by key and button, and closing the app from the map.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
 The user's screenshot shows the see-through window working over the game.
@@ -81,3 +96,5 @@ The launcher starts `main.py`, seen running on the user's PC.
 - Whether the overlay takes focus from the game on unlock. The check fails on the
   invisible desktop, which may only be a limit of that setup.
 - Moving and resizing with a real mouse.
+- The map over the real game: whether Alt+scroll and Alt+drag reach it, whether the
+  game also reacts to them, and whether the game keeps the keyboard.
