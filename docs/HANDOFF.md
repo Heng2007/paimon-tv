@@ -86,6 +86,10 @@ checklist, resin timer, character builds.
   resizing the overlay, call `refresh()` so the catcher follows.
 - For "mouse is over the overlay" in CSS use the `mouse-inside` class, not `:hover`,
   around the map: the embed runs in another process and `:hover` misses moves.
+- Map drags must always end, or the map sticks to the mouse. The game can take the
+  button release when Alt is let go, so `mouse.py` ends a drag when the button is
+  up, capture is lost, or the cursor leaves the circle. The map buttons ignore the
+  mouse during a drag (`mouse-dragging` class), or they would get the release.
 - The game sees the real scroll wheel even while the mouse is on the overlay, so its
   camera zooms too (confirmed by the user). Do not build features that need the
   wheel, and do not try to block it: that takes a mouse hook. The zoom buttons send
@@ -104,7 +108,7 @@ checklist, resin timer, character builds.
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
 hide and show, darkness, always on top, settings saved on close, and move, resize,
 minimize, maximize and close. Map: opening, zoom by
-wheel and buttons, drag, leaving and returning, both
+wheel and buttons, drag, drags whose release is lost or lands on a button, leaving and returning, both
 ways back, and closing the app from it. Mouse messages were posted to the catcher.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
@@ -113,6 +117,6 @@ The launcher starts `main.py`, seen running on the user's PC.
 
 ## Not tested yet
 
-- The zoom buttons over the real game, and whether the game reacts to clicks or
+- That map drags no longer stick over the real game, and whether the game reacts to clicks or
   drags on the overlay while Alt is held.
 - Moving and resizing with a real mouse.

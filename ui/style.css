@@ -136,6 +136,11 @@ body {
   display: flex;
 }
 
+/* A map drag that ends on a button must still end on the map, or it sticks. */
+.mouse-dragging #map-buttons:not(:active) {
+  pointer-events: none;
+}
+
 #map-buttons button {
   width: 26px;
   height: 24px;

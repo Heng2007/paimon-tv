@@ -21,7 +21,8 @@ class MouseCatcher:
         self.dpi_scale = dpi_scale
         self.cursor = CURSORS[""]
         self.shape = None
-        self.pressed = self.inside = False
+        self.pressed = self.dragging = self.inside = False
+        self.position = 0, 0
         self.last_move = None
         self.proc = win32.WNDPROC(self.on_message)  # kept, or Python would free it
         self.hwnd = None
@@ -59,21 +60,37 @@ class MouseCatcher:
             win32.set_cursor(self.cursor)
             return 1
         if message == win32.WM_MOUSEMOVE:
+            if self.pressed and not wparam & win32.MK_LBUTTON:
+                self.release()  # it was let go while the game had the mouse
+            self.position = x, y
             if not self.inside:
-                self.set_inside(True)
+                self.inside = True
+                self.mark_page("mouse-inside", True)
                 win32.notify_on_leave(hwnd)
+            if self.pressed and not self.dragging:
+                self.dragging = True
+                self.mark_page("mouse-dragging", True)
             self.send("mouseMoved", x, y)
         elif message == win32.WM_MOUSELEAVE:
-            self.set_inside(False)
+            self.release()
+            self.inside = False
+            self.mark_page("mouse-inside", False)
             self.send("mouseMoved", 0, 0)  # the corner has nothing to hover
         elif message in (win32.WM_LBUTTONDOWN, win32.WM_LBUTTONDBLCLK):
             self.pressed = True
-            win32.user32.SetCapture(hwnd)  # keep getting moves outside the window
+            self.position = x, y
+            # On the glass, keep dragging outside the window. On the map, stop there:
+            # letting go of Alt makes the game pull the cursor away, and it may
+            # then get the button release instead of us.
+            if not self.shape[2]:
+                win32.user32.SetCapture(hwnd)
             self.send("mousePressed", x, y, clickCount=1)
         elif message == win32.WM_LBUTTONUP:
-            self.pressed = False
+            self.position = x, y
+            self.release()
             win32.user32.ReleaseCapture()
-            self.send("mouseReleased", x, y, clickCount=1)
+        elif message == win32.WM_CAPTURECHANGED:
+            self.release()
         elif message == win32.WM_MOUSEWHEEL:
             left, top = win32.get_rect(hwnd)[:2]  # the wheel reports screen positions
             self.send("mouseWheel", x - left, y - top, deltaX=0,
@@ -82,13 +99,21 @@ class MouseCatcher:
             return win32.user32.DefWindowProcW(hwnd, message, wparam, lparam)
         return 0
 
-    def set_inside(self, inside):
-        """Mark the page with a class. Its own :hover misses moves that go straight
+    def release(self):
+        """End a press or drag, if there is one."""
+        if self.pressed:
+            self.pressed = False
+            self.send("mouseReleased", *self.position, clickCount=1)
+        if self.dragging:
+            self.dragging = False
+            self.mark_page("mouse-dragging", False)
+
+    def mark_page(self, name, on):
+        """Set a class on the page. Its own :hover misses moves that go straight
         to the embedded map, which runs in another process.
         """
         from System import Action
-        self.inside = inside
-        script = f"document.documentElement.classList.toggle('mouse-inside', {str(inside).lower()})"
+        script = f"document.documentElement.classList.toggle('{name}', {str(on).lower()})"
         try:
             self.webview2.BeginInvoke(Action(lambda: self.webview2.ExecuteScriptAsync(script)))
         except Exception:  # the overlay is closing

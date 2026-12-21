@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 14:25 - Map no longer sticks to the mouse
+- The map moves only while the mouse button is held. It used to keep following the mouse if Alt was let go during a drag, or if the drag ended on one of the map's buttons.
+- A map drag now stops when the cursor leaves the circle.
+
 ### 14:17 - Zoom buttons on the map
 - Added - and + buttons to the circle, because the game's camera also zooms with the scroll wheel. Hold one to keep zooming.
 - They show next to the back button while the mouse is on the map. The wheel still zooms the map as well.
