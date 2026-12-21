@@ -5,10 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
-### 13:04 - Added CLAUDE.md
+### 13:04 - Added CLAUDE.md (`b3e506d`)
 - It points Claude agents to [HANDOFF.md](HANDOFF.md) automatically.
 
-### 13:05 - Added project docs
+### 13:03 - Added project docs (`cc203fb`)
 - Added this changelog and [HANDOFF.md](HANDOFF.md), the notes for other AI agents.
 
 ### 13:03 - Stripped down to an empty overlay (`c58424f`)
