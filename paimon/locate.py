@@ -92,7 +92,7 @@ class Locator:
         thorough also tries zooms not seen before, which takes several times longer.
         """
         minimap = cv2.resize(screenshot, (2 * RADIUS, 2 * RADIUS), interpolation=cv2.INTER_AREA)
-        heading = self.heading(minimap)
+        heading = self.heading(minimap[RADIUS - 20:RADIUS + 20, RADIUS - 20:RADIUS + 20])
         if heading is None:  # no arrow, so the minimap is not on screen
             return None
         zooms = [self.zoom, *(zoom for zoom in ZOOMS if zoom != self.zoom)]  # the last one first
@@ -113,10 +113,15 @@ class Locator:
         """The first (x, y, zoom, layer) that method finds, or None."""
         return next(filter(None, (method(minimap, zoom) for zoom in zooms)), None)
 
-    def heading(self, minimap):
-        middle = minimap[RADIUS - 20:RADIUS + 20, RADIUS - 20:RADIUS + 20]
-        hue, saturation, value = cv2.split(cv2.cvtColor(middle, cv2.COLOR_BGR2HSV))
-        cyan = (hue > 84) & (hue < 100) & (saturation > 170) & (value > 190)
+    @staticmethod
+    def cyan(image):
+        """True where a pixel has the color of the player arrow."""
+        hue, saturation, value = cv2.split(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
+        return (hue > 84) & (hue < 100) & (saturation > 170) & (value > 190)
+
+    def heading(self, middle):
+        """Where the arrow in this 40x40 picture points, or None if there is none."""
+        cyan = self.cyan(middle)
 
         def overlap(degrees):
             turn = np.radians(degrees)
@@ -217,15 +222,20 @@ class Locator:
         """
         version = self.world.info["version"]
         if not self.coarse or self.coarse[0] != version:
-            tiles = [(x, y) for level, x, y in self.world.info["tiles"] if level == 2]
-            xs, ys = zip(*tiles)
-            left, top = min(xs) * TILE, min(ys) * TILE
-            image = self.world.image(2, left, top, (max(xs) + 1) * TILE - left, (max(ys) + 1) * TILE - top)
-            ys, xs = np.nonzero(image[::8, ::8].max(axis=2) > 40)  # brighter than the border
-            x0, y0, x1, y1 = xs.min() * 8, ys.min() * 8, xs.max() * 8 + 8, ys.max() * 8 + 8
-            small = cv2.resize(image[y0:y1, x0:x1], None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-            self.coarse = version, small, int(left + x0) // 2, int(top + y0) // 2
+            image, left, top = self.surface()
+            small = cv2.resize(image, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+            self.coarse = version, small, left // 2, top // 2
         return self.coarse[1:]
+
+    def surface(self):
+        """The same at map level 2. Large, so it is not kept."""
+        tiles = [(x, y) for level, x, y in self.world.info["tiles"] if level == 2]
+        xs, ys = zip(*tiles)
+        left, top = min(xs) * TILE, min(ys) * TILE
+        image = self.world.image(2, left, top, (max(xs) + 1) * TILE - left, (max(ys) + 1) * TILE - top)
+        ys, xs = np.nonzero(image[::8, ::8].max(axis=2) > 40)  # brighter than the border
+        x0, y0, x1, y1 = xs.min() * 8, ys.min() * 8, xs.max() * 8 + 8, ys.max() * 8 + 8
+        return image[y0:y1, x0:x1].copy(), int(left + x0), int(top + y0)
 
     def coarse_layer_maps(self, level):
         """Every layer as (layer, image, left, top), in pixels of that level."""

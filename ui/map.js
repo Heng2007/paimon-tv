@@ -19,6 +19,7 @@ let player = null, layer = null, oculus = null, // layer: underground or underwa
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
+let misses = 0;         // automatic refreshes in a row that did not find the player
 
 // size: diameter in real screen pixels.
 function showMap(size) {
@@ -63,7 +64,12 @@ async function refreshQuietly() {
     const result = await pywebview.api.locate(true);
     if (busy || result.unchanged) return;
     if (!result.error) show(result);
-    else if (player && !lost) { lost = true; draw(); }
+    else if (player) {
+      lost = true;
+      // Not at once, as opening a menu for a moment is no reason to say anything.
+      if (++misses >= 3) message.textContent = result.error;
+      draw();
+    }
   } finally {
     checking = false;
   }
@@ -90,6 +96,7 @@ for (const choice of choices) {
 function show(result) {
   message.textContent = result.error || '';
   lost = !!result.error;
+  misses = 0;
   if (!result.error) {
     ({ player, layer, oculus } = result);
     if (!oculus) message.textContent = 'You found every oculus!';

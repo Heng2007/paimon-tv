@@ -63,6 +63,7 @@ checklist, resin timer, character builds.
 | `paimon/overlay.py` | The window and the action behind each hotkey. |
 | `paimon/guide.py` | What the round map shows: takes the screenshot, finds player and oculus. |
 | `paimon/locate.py` | Finds the player by matching the minimap with the world map (OpenCV). |
+| `paimon/bigmap.py` | Finds the player on the game's big map (M) with SIFT keypoints. |
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
@@ -96,6 +97,10 @@ checklist, resin timer, character builds.
   searches the whole map at most every 10 s, because that is heavy while a game
   runs. If it loses the player, the last position stays, faded. Dragging or zooming
   stops the view from following until refresh or got it is pressed.
+- Big map (the user's idea, as a backup): when the minimap gives no position, `guide.py`
+  looks for the player arrow on the whole screen, and `bigmap.py` matches the map
+  around it. Works at any map zoom, in the same coordinates. The user presses M; the
+  app must not press keys in the game. After 3 misses the round map asks for it.
 - Layers: 312 underground and underwater images with their coordinates come with the
   map (`v2/map/point_group`). On a layer the game draws it over the surface darkened
   to about 25%, and `layer_image` in `worldmap.py` rebuilds that for matching. The
@@ -132,13 +137,6 @@ checklist, resin timer, character builds.
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.
 
-## Next
-
-Backup for when the minimap cannot be matched, the user's idea: the user opens the
-game's big map (M) and the app reads the position from that, in the same coordinates,
-so the round map jumps there. The app must not press keys in the game. Waiting for a
-screenshot of the big map from the user; do not guess what it looks like.
-
 ## Tested
 
 On an invisible desktop, with mouse messages posted to the catcher: all glass and map
@@ -146,7 +144,9 @@ buttons, hotkeys, dragging (also with lost releases), saving, closing. The "scre
 was the user's own screenshots.
 
 Position: right on the user's five screenshots (three near Liyue Harbor, one at night
-at the Court of Fontaine, one underwater in Fontaine). On 94 synthetic minimaps on
+at the Court of Fontaine, one underwater in Fontaine). The big map: right on
+the one real screenshot (underwater), also zoomed 0.6 to 1.7 times and dragged; never
+found in screenshots of normal play. On 94 synthetic minimaps on
 layers: 81 right with the right layer, 13 unsure, 0 wrong. On synthetic minimaps from all regions, about a quarter
 are "unsure" and none were wrong, at both zooms. Earlier synthetic tests assumed one
 zoom and so missed that bug: real screenshots matter more. Oculus positions
@@ -158,6 +158,7 @@ correct; 466 refreshes in a row were all right with no growth in memory or handl
 ## Not tested yet
 
 - How much the automatic refresh costs while the game runs.
+- The big map on the surface, and in the running game.
 - Real caves; only underwater has been checked with a real screenshot.
 - Regions other than Liyue and Fontaine, other minimap zooms, and screens other than
   1920x1080.

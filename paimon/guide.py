@@ -6,6 +6,7 @@ import time
 import numpy as np
 
 from . import win32
+from .bigmap import BigMap
 from .locate import Locator, minimap_area
 from .worldmap import WorldMap
 
@@ -18,6 +19,7 @@ class Guide:
         self.settings = settings
         self.world = WorldMap()
         self.locator = Locator(self.world)
+        self.big_map = BigMap(self.world, self.locator)
         self.player = None  # x, y, heading, layer
         self.lock = threading.Lock()
         self.last_full_search = 0
@@ -27,6 +29,7 @@ class Guide:
         """Returns {} or {"error": ...}."""
         try:
             self.world.prepare(on_progress)
+            self.big_map.keypoints()  # slow the first time, so not while the user waits on the big map
         except Exception as error:  # shown to the user instead
             print("map download failed:", repr(error))
             return {"error": "Could not download the map. Check your internet, then press refresh."}
@@ -36,24 +39,31 @@ class Guide:
         data = self.world.file(name)
         return data and base64.b64encode(data).decode()
 
-    def locate(self, monitor, automatic):
-        """What to show, {"error": ...}, or for automatic refreshes also
+    def locate(self, monitor, covered, automatic):
+        """covered: where our own window is. Returns what to show, {"error": ...}, or for automatic refreshes also
         {"unchanged": True}.
         """
-        area = minimap_area(monitor)
-        size = area[2] - area[0]
         with self.lock:
-            pixels = np.frombuffer(win32.screenshot(area), np.uint8).reshape(size, size, 4)
-            picture = pixels[:, :, :3].copy()
+            picture = self.capture(minimap_area(monitor))
             if automatic and self.is_same(picture):
                 return {"unchanged": True}
             spot = self.locator.locate(
                 picture, lambda: self.may_search_everywhere(automatic), thorough=not automatic)
+            if not spot:
+                left, top = monitor[:2]
+                covered = [covered[0] - left, covered[1] - top, covered[2] - left, covered[3] - top]
+                spot = self.big_map.locate(self.capture(monitor), covered)
             self.last_picture = picture if spot else None
         if not spot:
-            return {"error": "Can't tell where you are. Move a little, then press refresh."}
+            return {"error": "Can't tell where you are. Open the game's map (M) for a moment."}
         self.player = spot
         return self.view()
+
+    @staticmethod
+    def capture(area):
+        width, height = area[2] - area[0], area[3] - area[1]
+        pixels = np.frombuffer(win32.screenshot(area), np.uint8).reshape(height, width, 4)
+        return pixels[:, :, :3].copy()
 
     def is_same(self, picture):
         last = self.last_picture

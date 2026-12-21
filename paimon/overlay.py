@@ -212,7 +212,8 @@ class Overlay:
     def locate(self, automatic):
         if automatic and (self.hidden or not self.menu_rect):
             return {"unchanged": True}  # nobody is looking at the map
-        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True), automatic)
+        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True),
+                                 win32.get_rect(self.hwnd) or [0, 0, 0, 0], automatic)
 
     @one_at_a_time
     def set_refresh(self, seconds):

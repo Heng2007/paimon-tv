@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 16:15 - Finds you on the game's big map
+- When the minimap is not enough, press M in the game: the app reads your position from the big map and the round map jumps there.
+- If it can't find you for a while, the round map says so and asks you to open the big map.
+
 ### 15:51 - Underground and underwater
 - The app now finds you in caves and underwater too, using 312 layer maps, and the round map shows the layer you are on.
 - An oculus on a different layer than you gets a small yellow badge.

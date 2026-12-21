@@ -160,10 +160,13 @@ class WorldMap:
                 shutil.rmtree(old, ignore_errors=True)
         return info
 
+    def path(self, name):
+        return FOLDER / self.info["version"] / name
+
     def file(self, name):
         """The bytes of a tile ("1_20_30.webp"), "icon_5.png" or "layer_78.png", or None."""
         try:
-            return (FOLDER / self.info["version"] / name).read_bytes()
+            return self.path(name).read_bytes()
         except OSError:
             return None
 
