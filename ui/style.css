@@ -1,6 +1,13 @@
+/* The window is clear glass: anything not painted here shows the game. */
+:root {
+  --tint: 10%; /* set by the app, Alt+- and Alt+= */
+}
+
 body {
+  box-sizing: border-box;
+  height: 100vh;
   margin: 0;
-  background: #16181d;
-  color: #e8e8ea;
+  border: 1px solid rgb(255 255 255 / 45%); /* the edge of the glass */
+  background: rgb(255 255 255 / var(--tint));
   font: 14px "Segoe UI", sans-serif;
 }

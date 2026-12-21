@@ -1,4 +1,4 @@
-"""The overlay window: always on top, lockable, hideable, see-through.
+"""The overlay window: always on top, lockable, hideable, clear glass.
 
 It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
@@ -21,22 +21,35 @@ class Overlay:
         self.actions = {
             "lock": self.toggle_lock,
             "hide": self.toggle_hidden,
-            "fainter": lambda: self.change_opacity(-10),
-            "stronger": lambda: self.change_opacity(10),
+            "clearer": lambda: self.change_tint(-10),
+            "whiter": lambda: self.change_tint(10),
         }
         self.window = webview.create_window(
             "Paimon TV", str(config.UI), width=760, height=480,
-            min_size=(240, 135), on_top=True, background_color="#16181d")
+            min_size=(240, 135), on_top=True, transparent=True)
         self.window.events.shown += self.on_shown
+        self.window.events.loaded += self.apply_tint
         self.window.events.closing += self.on_closing
 
     def on_shown(self):
         self.hwnd = self.window.native.Handle.ToInt64()
+        self.clear_background()
         if self.settings["rect"]:
             win32.set_rect(self.hwnd, self.settings["rect"])
         self.apply_style()
         hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey)
         threading.Thread(target=self.stay_on_top, daemon=True).start()
+
+    def clear_background(self):
+        """Black paints as fully transparent once the window is glass."""
+        from System import Action
+        from System.Drawing import Color
+        form = self.window.native
+
+        def paint_black():
+            form.BackColor = Color.Black
+        form.Invoke(Action(paint_black))
+        win32.make_glass(self.hwnd)
 
     def on_closing(self):
         self.settings["rect"] = win32.get_rect(self.hwnd) or self.settings["rect"]
@@ -48,8 +61,11 @@ class Overlay:
 
     def apply_style(self):
         win32.set_click_through(self.hwnd, self.locked)
-        win32.set_opacity(self.hwnd, self.settings["opacity"])
         win32.raise_to_top(self.hwnd)
+
+    def apply_tint(self):
+        self.window.evaluate_js(
+            f"document.documentElement.style.setProperty('--tint', '{self.settings['tint']}%')")
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -83,6 +99,6 @@ class Overlay:
         if not self.hidden:
             self.apply_style()
 
-    def change_opacity(self, step):
-        self.settings["opacity"] = min(100, max(20, self.settings["opacity"] + step))
-        win32.set_opacity(self.hwnd, self.settings["opacity"])
+    def change_tint(self, step):
+        self.settings["tint"] = min(60, max(0, self.settings["tint"] + step))
+        self.apply_tint()

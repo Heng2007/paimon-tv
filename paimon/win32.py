@@ -4,6 +4,14 @@ from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+gdi32 = ctypes.WinDLL("gdi32")
+dwmapi = ctypes.WinDLL("dwmapi")
+
+
+class DWM_BLURBEHIND(ctypes.Structure):
+    _fields_ = [("dwFlags", wintypes.DWORD), ("fEnable", wintypes.BOOL),
+                ("hRgnBlur", wintypes.HANDLE), ("fTransitionOnMaximized", wintypes.BOOL)]
+
 
 LONG_PTR = ctypes.c_ssize_t
 user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
@@ -24,6 +32,10 @@ user32.MonitorFromRect.restype = wintypes.HANDLE
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
 user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
+gdi32.CreateRectRgn.argtypes = [ctypes.c_int] * 4
+gdi32.CreateRectRgn.restype = wintypes.HANDLE
+gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+dwmapi.DwmEnableBlurBehindWindow.argtypes = [wintypes.HWND, ctypes.POINTER(DWM_BLURBEHIND)]
 kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
 kernel32.CreateMutexW.restype = wintypes.HANDLE
 
@@ -31,6 +43,7 @@ GWL_STYLE, GWL_EXSTYLE = -16, -20
 FRAME = 0x00C00000 | 0x00040000  # WS_CAPTION | WS_THICKFRAME
 EX_LAYERED, EX_TRANSPARENT, EX_NOACTIVATE = 0x80000, 0x20, 0x08000000
 LWA_ALPHA = 2
+DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
 HWND_TOPMOST = -1
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED = 1, 2, 4, 0x10, 0x20
 SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
@@ -72,13 +85,21 @@ def set_click_through(hwnd, on):
         ex &= ~(EX_TRANSPARENT | EX_NOACTIVATE)
     user32.SetWindowLongPtrW(hwnd, GWL_STYLE, style)
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
+    user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)  # layered windows need this to draw
     user32.SetWindowPos(hwnd, None, 0, 0, 0, 0,
                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
 
 
-def set_opacity(hwnd, percent):
-    """The window must already be layered (set_click_through does that)."""
-    user32.SetLayeredWindowAttributes(hwnd, 0, round(percent * 2.55), LWA_ALPHA)
+def make_glass(hwnd):
+    """Let whatever is behind show through wherever the window paints nothing.
+
+    Blurring an empty region blurs nothing, but makes Windows respect the
+    window's own transparency.
+    """
+    region = gdi32.CreateRectRgn(0, 0, -1, -1)
+    blur = DWM_BLURBEHIND(DWM_BB_ENABLE | DWM_BB_BLURREGION, True, region, False)
+    dwmapi.DwmEnableBlurBehindWindow(hwnd, ctypes.byref(blur))
+    gdi32.DeleteObject(region)
 
 
 def raise_to_top(hwnd):

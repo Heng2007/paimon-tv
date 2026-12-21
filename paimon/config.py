@@ -12,17 +12,18 @@ SETTINGS = DATA / "settings.json"
 KEYS = {
     "lock": "Up",       # locked = no border, clicks go to the game
     "hide": "\\",
-    "fainter": "-",
-    "stronger": "=",
+    "clearer": "-",     # less white tint in the glass
+    "whiter": "=",
 }
-REPEATABLE = {"fainter", "stronger"}  # keep firing while held down
+REPEATABLE = {"clearer", "whiter"}  # keep firing while held down
 
-DEFAULTS = {"opacity": 90, "rect": None}
+DEFAULTS = {"tint": 10, "rect": None}  # tint: % white in the glass
 
 
 def load_settings():
     try:
-        return DEFAULTS | json.loads(SETTINGS.read_text("utf-8"))
+        saved = json.loads(SETTINGS.read_text("utf-8"))
+        return {name: saved.get(name, default) for name, default in DEFAULTS.items()}
     except (OSError, ValueError):
         return dict(DEFAULTS)
 
