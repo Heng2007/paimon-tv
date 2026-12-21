@@ -12,13 +12,13 @@ SETTINGS = DATA / "settings.json"
 KEYS = {
     "lock": "Up",       # locked = clicks go to the game
     "hide": "\\",
-    "clearer": "-",     # less white tint in the glass
-    "whiter": "=",
+    "clearer": "-",
+    "darker": "=",
 }
-REPEATABLE = {"clearer", "whiter"}  # keep firing while held down
+REPEATABLE = {"clearer", "darker"}  # keep firing while held down
 
 MIN_SIZE = (240, 135)
-DEFAULTS = {"tint": 10, "rect": None}  # tint: % white in the glass
+DEFAULTS = {"darkness": 90, "rect": None}  # darkness of the glass in %
 
 
 def load_settings():

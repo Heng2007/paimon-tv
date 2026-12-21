@@ -5,6 +5,8 @@ const NO_DRAG = 'button, a, input, select, textarea, .no-drag';
 const root = document.documentElement;
 let dragging = false;
 
+const isMaximized = () => root.classList.contains('maximized');
+
 function edgesAt(e) {
   const edges = [];
   if (e.clientY < EDGE) edges.push('top');
@@ -21,11 +23,11 @@ const CURSORS = {
 };
 
 addEventListener('pointermove', e => {
-  if (!dragging) root.style.cursor = CURSORS[edgesAt(e)] || '';
+  if (!dragging) root.style.cursor = !isMaximized() && CURSORS[edgesAt(e)] || '';
 });
 
 addEventListener('pointerdown', async e => {
-  if (e.button !== 0 || dragging || e.target.closest(NO_DRAG)) return;
+  if (e.button !== 0 || dragging || isMaximized() || e.target.closest(NO_DRAG)) return;
   dragging = true;
   root.setPointerCapture(e.pointerId); // keep getting events outside the window
   await pywebview.api.start_drag(edgesAt(e));
@@ -36,4 +38,6 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   addEventListener(type, () => { dragging = false; });
 }
 
+document.getElementById('minimize').onclick = () => pywebview.api.minimize();
+document.getElementById('maximize').onclick = () => pywebview.api.toggle_maximized();
 document.getElementById('close').onclick = () => pywebview.api.close();

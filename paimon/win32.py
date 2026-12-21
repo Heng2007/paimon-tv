@@ -13,6 +13,11 @@ class DWM_BLURBEHIND(ctypes.Structure):
                 ("hRgnBlur", wintypes.HANDLE), ("fTransitionOnMaximized", wintypes.BOOL)]
 
 
+class MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+
+
 LONG_PTR = ctypes.c_ssize_t
 user32.GetWindowLongPtrW.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowLongPtrW.restype = LONG_PTR
@@ -30,6 +35,9 @@ user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 user32.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD]
 user32.MonitorFromRect.restype = wintypes.HANDLE
+user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+user32.MonitorFromWindow.restype = wintypes.HANDLE
+user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
 user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
@@ -46,7 +54,8 @@ LWA_ALPHA = 2
 DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
 HWND_TOPMOST = -1
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 1, 2, 4, 0x10
-SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
+SW_HIDE, SW_SHOWNOACTIVATE, SW_MINIMIZE = 0, 4, 6
+MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
@@ -103,6 +112,23 @@ def raise_to_top(hwnd):
 
 def show(hwnd, visible):
     user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE if visible else SW_HIDE)
+
+
+def minimize(hwnd):
+    user32.ShowWindow(hwnd, SW_MINIMIZE)
+
+
+def is_minimized(hwnd):
+    return bool(user32.IsIconic(hwnd))
+
+
+def get_work_area(hwnd):
+    """The window's monitor without the taskbar, as a rect."""
+    info = MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO))
+    monitor = user32.MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)
+    user32.GetMonitorInfoW(monitor, ctypes.byref(info))
+    work = info.rcWork
+    return [work.left, work.top, work.right, work.bottom]
 
 
 def get_rect(hwnd):

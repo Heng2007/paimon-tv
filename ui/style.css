@@ -1,6 +1,6 @@
-/* The window is clear glass: anything not painted here shows the game. */
+/* The window is see-through: anything not painted here shows the game. */
 :root {
-  --tint: 10%; /* set by the app, Alt+- and Alt+= */
+  --darkness: 90%; /* set by the app, Alt+- and Alt+= */
 }
 
 body {
@@ -11,29 +11,47 @@ body {
   border-radius: 8px;
   overflow: hidden;
   user-select: none;
-  background: rgb(255 255 255 / var(--tint));
+  background: rgb(22 24 29 / var(--darkness));
+  color: #e8e8ea;
   font: 14px "Segoe UI", sans-serif;
 }
 
-/* Only while unlocked: locked, it could not be clicked anyway. */
-#close {
+/* Only while unlocked: locked, they could not be clicked anyway. */
+#window-buttons {
   position: fixed;
   top: 8px;
   right: 8px;
-  width: 26px;
+  display: flex;
+  gap: 4px;
+}
+
+.locked #window-buttons {
+  display: none;
+}
+
+#window-buttons button {
+  width: 32px;
   height: 26px;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: rgb(0 0 0 / 35%);
   color: #fff;
-  font: inherit;
+  font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets"; /* Windows' own icons */
 }
 
-#close:hover {
+#window-buttons button:hover {
+  background: rgb(255 255 255 / 25%);
+}
+
+#window-buttons #close:hover {
   background: #c42b1c;
 }
 
-.locked #close {
-  display: none;
+#maximize::before {
+  content: "\E922";
+}
+
+.maximized #maximize::before {
+  content: "\E923"; /* restore */
 }

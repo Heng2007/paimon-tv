@@ -1,4 +1,4 @@
-"""The overlay window: always on top, lockable, hideable, clear glass.
+"""The overlay window: always on top, lockable, hideable, dark glass.
 
 It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
@@ -16,19 +16,21 @@ class Overlay:
         self.settings = config.load_settings()
         self.locked = self.hidden = False
         self.hwnd = None
+        self.restore_rect = None  # where to go back to; set only while maximized
         self.game = None  # window to give focus back to
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
             "lock": self.toggle_lock,
             "hide": self.toggle_hidden,
-            "clearer": lambda: self.change_tint(-10),
-            "whiter": lambda: self.change_tint(10),
+            "clearer": lambda: self.change_darkness(-10),
+            "darker": lambda: self.change_darkness(10),
         }
         self.window = webview.create_window(
             "Paimon TV", str(config.UI), width=760, height=480,
             min_size=config.MIN_SIZE, on_top=True, transparent=True,
             frameless=True, easy_drag=False)
-        self.window.expose(self.start_drag, self.drag, self.close)  # for ui/window.js
+        self.window.expose(  # for ui/window.js
+            self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -54,7 +56,8 @@ class Overlay:
         win32.make_glass(self.hwnd)
 
     def on_closing(self):
-        self.settings["rect"] = win32.get_rect(self.hwnd) or self.settings["rect"]
+        self.settings["rect"] = (
+            self.restore_rect or win32.get_rect(self.hwnd) or self.settings["rect"])
         config.save_settings(self.settings)
 
     def on_hotkey(self, action):
@@ -66,10 +69,11 @@ class Overlay:
         win32.raise_to_top(self.hwnd)
 
     def update_page(self):
-        """Tell the page the current tint and whether it is locked."""
+        """Tell the page how dark to be, and whether it is locked or maximized."""
         self.window.evaluate_js(f"""
-            document.documentElement.style.setProperty('--tint', '{self.settings["tint"]}%');
-            document.documentElement.classList.toggle('locked', {str(self.locked).lower()});""")
+            document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
+            document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
+            document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});""")
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -104,6 +108,19 @@ class Overlay:
             bottom = max(bottom + dy, top + min_height)
         win32.set_rect(self.hwnd, [left, top, right, bottom])
 
+    def minimize(self):
+        self.focus_game()
+        win32.minimize(self.hwnd)
+
+    def toggle_maximized(self):
+        if self.restore_rect:
+            rect, self.restore_rect = self.restore_rect, None
+        else:
+            self.restore_rect = win32.get_rect(self.hwnd)
+            rect = win32.get_work_area(self.hwnd)
+        win32.set_rect(self.hwnd, rect)
+        self.update_page()
+
     def close(self):
         self.window.destroy()
 
@@ -122,13 +139,14 @@ class Overlay:
         self.update_page()
 
     def toggle_hidden(self):
-        self.hidden = not self.hidden
+        # Minimized counts as hidden, so the key brings it back.
+        self.hidden = not (self.hidden or win32.is_minimized(self.hwnd))
         if self.hidden:
             self.focus_game()
         win32.show(self.hwnd, not self.hidden)
         if not self.hidden:
             self.apply_style()
 
-    def change_tint(self, step):
-        self.settings["tint"] = min(60, max(0, self.settings["tint"] + step))
+    def change_darkness(self, step):
+        self.settings["darkness"] = min(100, max(0, self.settings["darkness"] + step))
         self.update_page()

@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 13:42 - Dark glass again, with window buttons
+- The glass is the original dark color at 90%, still without the title bar.
+- Added minimize and maximize next to close, in the top right corner while unlocked.
+- Alt+- and Alt+= now make the glass clearer or darker (0 to 100%). The saved white tint is ignored.
+- Alt+\ also brings back a minimized overlay.
+
 ### 13:09 - Removed the title bar
 - The white band at the top is gone, locked or unlocked.
 - Drag anywhere on the glass to move it, drag an edge or corner to resize it.
