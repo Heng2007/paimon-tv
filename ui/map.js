@@ -21,3 +21,20 @@ function showMenu() {
 
 document.getElementById('oculus').onclick = () => pywebview.api.open_map();
 document.getElementById('back').onclick = () => pywebview.api.close_map();
+
+// Zoom buttons, because the game also reacts to the scroll wheel. Hold to keep zooming.
+let zooming = 0;
+async function startZoom(e, direction) {
+  if (e.button !== 0) return;
+  e.target.setPointerCapture(e.pointerId);
+  const mine = zooming = e.timeStamp;
+  while (zooming === mine) {
+    await pywebview.api.zoom(direction);
+    await new Promise(done => setTimeout(done, 300));
+  }
+}
+document.getElementById('zoom-in').onpointerdown = e => startZoom(e, 1);
+document.getElementById('zoom-out').onpointerdown = e => startZoom(e, -1);
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  addEventListener(type, () => { zooming = 0; });
+}

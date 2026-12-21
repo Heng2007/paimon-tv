@@ -38,7 +38,7 @@ class Overlay:
             frameless=True, easy_drag=False)
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
-            self.open_map, self.close_map, self.set_cursor)
+            self.open_map, self.close_map, self.zoom, self.set_cursor)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -164,6 +164,14 @@ class Overlay:
         self.window.evaluate_js("showMenu()")
         self.refresh()
         self.update_page()
+
+    def zoom(self, direction):
+        """1 zooms the map in one step, -1 out. The embed offers no zoom call, so
+        this gives it a scroll of its own that the game cannot see.
+        """
+        left, top, right, bottom = win32.get_rect(self.hwnd)
+        self.mouse.send("mouseWheel", (right - left) // 2, (bottom - top) // 2,
+                        deltaX=0, deltaY=-120 * direction)
 
     def close(self):
         self.window.destroy()

@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 14:17 - Zoom buttons on the map
+- Added - and + buttons to the circle, because the game's camera also zooms with the scroll wheel. Hold one to keep zooming.
+- They show next to the back button while the mouse is on the map. The wheel still zooms the map as well.
+
 ### 14:10 - Overlay never takes focus from the game
 - Using the glass or the map no longer makes the game minimize.
 - The map works whenever the mouse is on it. In the game, hold Alt to get the cursor.

@@ -35,7 +35,8 @@ The overlay has two views:
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
   game's minimap shows all oculi. With the mouse on
-  the circle, scroll zooms, drag pans, and a back button shows. In the game, the
+  the circle, drag pans, and zoom out, back and zoom in buttons show
+  (hold a zoom button to keep zooming). Scrolling zooms too. In the game, the
   player holds Alt to get a cursor; that is the game's own feature, not ours. The
   user wants this to work with one hand on the keyboard. The user said not to worry about the player's location for now.
 
@@ -85,6 +86,10 @@ checklist, resin timer, character builds.
   resizing the overlay, call `refresh()` so the catcher follows.
 - For "mouse is over the overlay" in CSS use the `mouse-inside` class, not `:hover`,
   around the map: the embed runs in another process and `:hover` misses moves.
+- The game sees the real scroll wheel even while the mouse is on the overlay, so its
+  camera zooms too (confirmed by the user). Do not build features that need the
+  wheel, and do not try to block it: that takes a mouse hook. The zoom buttons send
+  a scroll event to the page only.
 - Typing does not work yet, since the overlay never has the keyboard. A text box
   would need its own solution.
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
@@ -98,7 +103,8 @@ checklist, resin timer, character builds.
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
 hide and show, darkness, always on top, settings saved on close, and move, resize,
-minimize, maximize and close. Map: opening, zoom, drag, leaving and returning, both
+minimize, maximize and close. Map: opening, zoom by
+wheel and buttons, drag, leaving and returning, both
 ways back, and closing the app from it. Mouse messages were posted to the catcher.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
@@ -107,6 +113,6 @@ The launcher starts `main.py`, seen running on the user's PC.
 
 ## Not tested yet
 
-- Over the real game: that it stays open while the overlay is used, that scroll and
-  drag reach the map while Alt is held, and whether the game reacts to them too.
+- The zoom buttons over the real game, and whether the game reacts to clicks or
+  drags on the overlay while Alt is held.
 - Moving and resizing with a real mouse.
