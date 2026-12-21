@@ -1,0 +1,71 @@
+# Handoff: read this before editing
+
+Notes for any AI agent working on this project. Agents on different sessions
+often cannot message each other, so this file is how they stay in step.
+Last updated: 2026-12-21.
+
+## Rules
+
+1. Run `git pull` before you start. Other agents may have the same folder
+   (`C:\jobs\Paimon TV`) or repo open. If there are uncommitted changes you did
+   not make, ask the user before touching them.
+2. Commit and push every change to `main`. The user asked for this.
+3. In the same commit, add an entry to [CHANGELOG.md](CHANGELOG.md), and update
+   this file if anything here is no longer true.
+4. Never read, hook, or inject into the game process, and never use a keyboard
+   hook. Genshin Impact has anti-cheat. The overlay must stay an ordinary window
+   that uses `RegisterHotKey`.
+
+## Goal
+
+A neat, organized Windows overlay on top of Genshin Impact that shows useful
+information, not just a video player. The video features were removed on purpose
+at the user's request, so do not bring them back unless asked. The old code is in
+commit `d3b694d`.
+
+## Where things stand
+
+The app is an empty dark overlay, ready for features. The user has not yet
+chosen the first one. A daily checklist, resin timer, character builds and a map
+were suggested to them, but none is decided.
+
+| Hotkey | Action |
+|---|---|
+| Alt+Up | Lock / unlock (locked = no border, clicks go to the game) |
+| Alt+\ | Hide / show |
+| Alt+- / Alt+= | More see-through / more solid |
+
+## Code map
+
+| File | Contents |
+|---|---|
+| `Paimon TV.bat` | Launcher. The first run creates the venv, then it starts `main.py`. |
+| `main.py` | Entry point; allows only one running copy. |
+| `paimon/config.py` | Hotkeys, paths, saved settings. |
+| `paimon/overlay.py` | The window and the action behind each hotkey. |
+| `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
+| `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
+| `ui/` | The page shown in the overlay (HTML and CSS). |
+
+- Stack: Python 3.11, pywebview 6.2.1 (WebView2). There are no other dependencies.
+- The venv, settings and browser data are in `%USERPROFILE%\.video-overlay`, not
+  in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
+- New hotkey: add the key to `KEYS` in `config.py` and the action to
+  `self.actions` in `overlay.py`, under the same name.
+- Hotkey actions run on the hotkey thread, not the UI thread.
+- While locked, the overlay cannot be clicked, so anything needed during play
+  must be readable at a glance or have a hotkey.
+- `Paimon TV.bat` must keep CRLF line endings.
+
+## Tested
+
+On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
+hide and show, opacity, always on top, settings saved on close.
+
+## Not tested yet
+
+- Whether the overlay takes focus from the game on unlock. The check fails on the
+  invisible desktop, which may only be a limit of that setup.
+- Starting through `Paimon TV.bat` since it was pointed at `main.py`.
+- This version running over the real game. The user confirmed only the first
+  version there.

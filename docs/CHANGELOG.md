@@ -1,0 +1,19 @@
+# Changelog
+
+Every change to Paimon TV, newest first. Times are local (UTC-5).
+Add an entry in the same commit as the change it describes.
+
+## 2026-12-21
+
+### 13:05 - Added project docs
+- Added this changelog and [HANDOFF.md](HANDOFF.md), the notes for other AI agents.
+
+### 13:03 - Stripped down to an empty overlay (`c58424f`)
+- Removed all video features: play/pause, seek, volume, fill window, YouTube and Bilibili links, start page, on-screen messages.
+- Removed their hotkeys. Lock, hide and opacity remain.
+- Split the single `overlay.py` into `main.py`, the `paimon/` package and `ui/`.
+- `Paimon TV.bat` now starts `main.py`.
+- If another app already uses a hotkey, a message box now says so. This used to be shown on the start page.
+
+### 12:36 - First version (`d3b694d`)
+- Always-on-top video overlay for watching guides while playing, controlled by global hotkeys.
