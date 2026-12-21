@@ -10,13 +10,14 @@ SETTINGS = DATA / "settings.json"
 
 # action: key. Every key is pressed with Alt. Names come from win32.VK.
 KEYS = {
-    "lock": "Up",       # locked = no border, clicks go to the game
+    "lock": "Up",       # locked = clicks go to the game
     "hide": "\\",
     "clearer": "-",     # less white tint in the glass
     "whiter": "=",
 }
 REPEATABLE = {"clearer", "whiter"}  # keep firing while held down
 
+MIN_SIZE = (240, 135)
 DEFAULTS = {"tint": 10, "rect": None}  # tint: % white in the glass
 
 

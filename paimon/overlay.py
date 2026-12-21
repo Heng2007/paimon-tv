@@ -26,9 +26,11 @@ class Overlay:
         }
         self.window = webview.create_window(
             "Paimon TV", str(config.UI), width=760, height=480,
-            min_size=(240, 135), on_top=True, transparent=True)
+            min_size=config.MIN_SIZE, on_top=True, transparent=True,
+            frameless=True, easy_drag=False)
+        self.window.expose(self.start_drag, self.drag, self.close)  # for ui/window.js
         self.window.events.shown += self.on_shown
-        self.window.events.loaded += self.apply_tint
+        self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
 
     def on_shown(self):
@@ -63,9 +65,11 @@ class Overlay:
         win32.set_click_through(self.hwnd, self.locked)
         win32.raise_to_top(self.hwnd)
 
-    def apply_tint(self):
-        self.window.evaluate_js(
-            f"document.documentElement.style.setProperty('--tint', '{self.settings['tint']}%')")
+    def update_page(self):
+        """Tell the page the current tint and whether it is locked."""
+        self.window.evaluate_js(f"""
+            document.documentElement.style.setProperty('--tint', '{self.settings["tint"]}%');
+            document.documentElement.classList.toggle('locked', {str(self.locked).lower()});""")
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -77,6 +81,31 @@ class Overlay:
     def focus_game(self):
         if self.game and win32.get_foreground() == self.hwnd:
             win32.set_foreground(self.game)
+
+    # -- called from the page (there is no title bar to do these) --
+    def start_drag(self, edges):
+        """edges: which sides to resize, e.g. "top left"; empty moves the window."""
+        self.drag_start = edges.split(), win32.get_cursor(), win32.get_rect(self.hwnd)
+
+    def drag(self):
+        edges, (x0, y0), (left, top, right, bottom) = self.drag_start
+        x, y = win32.get_cursor()
+        dx, dy = x - x0, y - y0
+        min_width, min_height = config.MIN_SIZE
+        if not edges:
+            left, right, top, bottom = left + dx, right + dx, top + dy, bottom + dy
+        if "left" in edges:
+            left = min(left + dx, right - min_width)
+        if "right" in edges:
+            right = max(right + dx, left + min_width)
+        if "top" in edges:
+            top = min(top + dy, bottom - min_height)
+        if "bottom" in edges:
+            bottom = max(bottom + dy, top + min_height)
+        win32.set_rect(self.hwnd, [left, top, right, bottom])
+
+    def close(self):
+        self.window.destroy()
 
     # -- hotkey actions --
     def toggle_lock(self):
@@ -90,6 +119,7 @@ class Overlay:
                 self.game = front
             self.apply_style()
             win32.set_foreground(self.hwnd)  # also frees the mouse from the game
+        self.update_page()
 
     def toggle_hidden(self):
         self.hidden = not self.hidden
@@ -101,4 +131,4 @@ class Overlay:
 
     def change_tint(self, step):
         self.settings["tint"] = min(60, max(0, self.settings["tint"] + step))
-        self.apply_tint()
+        self.update_page()

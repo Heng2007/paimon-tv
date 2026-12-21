@@ -27,6 +27,7 @@ user32.IsWindow.argtypes = [wintypes.HWND]
 user32.IsIconic.argtypes = [wintypes.HWND]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 user32.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD]
 user32.MonitorFromRect.restype = wintypes.HANDLE
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
@@ -39,13 +40,12 @@ dwmapi.DwmEnableBlurBehindWindow.argtypes = [wintypes.HWND, ctypes.POINTER(DWM_B
 kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
 kernel32.CreateMutexW.restype = wintypes.HANDLE
 
-GWL_STYLE, GWL_EXSTYLE = -16, -20
-FRAME = 0x00C00000 | 0x00040000  # WS_CAPTION | WS_THICKFRAME
+GWL_EXSTYLE = -20
 EX_LAYERED, EX_TRANSPARENT, EX_NOACTIVATE = 0x80000, 0x20, 0x08000000
 LWA_ALPHA = 2
 DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
 HWND_TOPMOST = -1
-SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE, SWP_FRAMECHANGED = 1, 2, 4, 0x10, 0x20
+SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 1, 2, 4, 0x10
 SW_HIDE, SW_SHOWNOACTIVATE = 0, 4
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
@@ -74,20 +74,14 @@ def message_box(text):
 
 # ---- Window ----
 def set_click_through(hwnd, on):
-    """On: no border, and the mouse goes to whatever is underneath."""
-    style = user32.GetWindowLongPtrW(hwnd, GWL_STYLE)
+    """On: the mouse goes to whatever is underneath."""
     ex = user32.GetWindowLongPtrW(hwnd, GWL_EXSTYLE) | EX_LAYERED
     if on:
-        style &= ~FRAME
         ex |= EX_TRANSPARENT | EX_NOACTIVATE
     else:
-        style |= FRAME
         ex &= ~(EX_TRANSPARENT | EX_NOACTIVATE)
-    user32.SetWindowLongPtrW(hwnd, GWL_STYLE, style)
     user32.SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex)
     user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)  # layered windows need this to draw
-    user32.SetWindowPos(hwnd, None, 0, 0, 0, 0,
-                        SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED)
 
 
 def make_glass(hwnd):
@@ -125,6 +119,12 @@ def set_rect(hwnd, rect):
         left, top, right, bottom = rect
         user32.SetWindowPos(hwnd, None, left, top, right - left, bottom - top,
                             SWP_NOZORDER | SWP_NOACTIVATE)
+
+
+def get_cursor():
+    point = wintypes.POINT()
+    user32.GetCursorPos(ctypes.byref(point))
+    return point.x, point.y
 
 
 def get_foreground():

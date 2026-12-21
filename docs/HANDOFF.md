@@ -31,7 +31,7 @@ were suggested to them, but none is decided.
 
 | Hotkey | Action |
 |---|---|
-| Alt+Up | Lock / unlock (locked = no border, clicks go to the game) |
+| Alt+Up | Lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Less / more white tint in the glass |
 
@@ -56,6 +56,10 @@ were suggested to them, but none is decided.
 - Glass: `win32.make_glass` plus a black form background makes the window
   transparent, and `ui/style.css` paints the tint. Anything the page does not
   paint shows the game, so text needs its own contrast over bright and dark scenes.
+- There is no title bar. `ui/window.js` handles dragging (anywhere on empty glass),
+  resizing (edges) and the close button, by calling `start_drag`, `drag` and
+  `close` in `overlay.py`. Put `class="no-drag"` on content that needs its own
+  mouse handling; buttons, links and inputs are already excluded.
 - Hotkey actions run on the hotkey thread, not the UI thread.
 - While locked, the overlay cannot be clicked, so anything needed during play
   must be readable at a glance or have a hotkey.
@@ -64,13 +68,15 @@ were suggested to them, but none is decided.
 ## Tested
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
-hide and show, tint, always on top, settings saved on close.
+hide and show, tint, always on top, settings saved on close, and move, resize and
+close with simulated mouse events.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
+The user's screenshot shows the glass working over the game.
 The launcher starts `main.py`, seen running on the user's PC.
 
 ## Not tested yet
 
 - Whether the overlay takes focus from the game on unlock. The check fails on the
   invisible desktop, which may only be a limit of that setup.
-- How the full glass overlay looks over the game.
+- Moving and resizing with a real mouse.

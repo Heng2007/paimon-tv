@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 13:09 - Removed the title bar
+- The white band at the top is gone, locked or unlocked.
+- Drag anywhere on the glass to move it, drag an edge or corner to resize it.
+- A small close button in the top right corner shows while unlocked.
+- There is no minimize or maximize button; Alt+\ hides the overlay.
+
 ### 13:06 - Clear glass instead of dark (`6d2ae96`)
 - The window background is now transparent with a light white tint and a thin edge, instead of a dark window faded as a whole. Content drawn on it stays fully solid.
 - Alt+- and Alt+= now change the white tint (0 to 60%, starts at 10%) instead of the whole window's opacity.
