@@ -32,8 +32,6 @@ user32.IsWindow.argtypes = [wintypes.HWND]
 user32.IsIconic.argtypes = [wintypes.HWND]
 user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
-user32.GetAsyncKeyState.restype = ctypes.c_short
 user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
 user32.MonitorFromRect.argtypes = [ctypes.POINTER(wintypes.RECT), wintypes.DWORD]
 user32.MonitorFromRect.restype = wintypes.HANDLE
@@ -61,7 +59,6 @@ MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
-VK_ALT = 0x12
 
 VK = {
     "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "Home": 0x24,
@@ -157,10 +154,6 @@ def get_cursor():
     point = wintypes.POINT()
     user32.GetCursorPos(ctypes.byref(point))
     return point.x, point.y
-
-
-def alt_is_down():
-    return user32.GetAsyncKeyState(VK_ALT) < 0
 
 
 def get_foreground():

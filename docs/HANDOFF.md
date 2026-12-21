@@ -14,8 +14,9 @@ Last updated: 2026-12-21.
    this file if anything here is no longer true.
 4. Never read, hook, or inject into the game process, and never use a keyboard
    hook. Genshin Impact has anti-cheat. The overlay must stay an ordinary window
-   that uses `RegisterHotKey`. The one extra is `watch_alt`, which only asks
-   Windows whether Alt is down while the map is open.
+   that uses `RegisterHotKey`. Do not poll keys with `GetAsyncKeyState` either:
+   the game runs as administrator, so Windows hides its key presses from us.
+   Holding Alt to use the map was tried that way and did not work in the game.
 
 ## Goal
 
@@ -31,16 +32,16 @@ The overlay has two views:
 - **Glass menu**: dark glass with window buttons and one option, Oculus. The user
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
-  game's minimap shows all oculi. Clicks go through to the game, except while Alt
-  is held with the mouse on the circle: then scroll zooms, drag pans, and a back
-  button shows. The user said not to worry about the player's location for now.
+  game's minimap shows all oculi. Clicks go through to the game until
+  Alt+Up makes the map active: then scroll zooms, drag pans, and a back button
+  shows. Alt+Up again, or clicking the game, gives the mouse back to the game. The user said not to worry about the player's location for now.
 
 Ideas mentioned but not decided: marker choices other than oculi, a daily
 checklist, resin timer, character builds.
 
 | Hotkey | Action |
 |---|---|
-| Alt+Up | Glass: lock / unlock (locked = clicks go to the game). Map: back to the glass |
+| Alt+Up | Glass: lock / unlock (locked = clicks go to the game). Map: use the map / back to the game |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
 
@@ -84,8 +85,9 @@ checklist, resin timer, character builds.
 
 On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
 hide and show, darkness, always on top, settings saved on close, and move, resize,
-minimize, maximize and close with simulated mouse events. Map: opening, Alt on and
-off the circle, zoom, back by key and button, and closing the app from the map.
+minimize, maximize and close with simulated mouse events. Map: opening, turning
+it on and off, zoom, the back button, and closing the app from the map. Focus
+changes were simulated there.
 
 On the real screen, with a tiny test window: `make_glass` shows what is behind.
 The user's screenshot shows the see-through window working over the game.
@@ -96,5 +98,4 @@ The launcher starts `main.py`, seen running on the user's PC.
 - Whether the overlay takes focus from the game on unlock. The check fails on the
   invisible desktop, which may only be a limit of that setup.
 - Moving and resizing with a real mouse.
-- The map over the real game: whether Alt+scroll and Alt+drag reach it, whether the
-  game also reacts to them, and whether the game keeps the keyboard.
+- Using the map with Alt+Up over the real game. Opening it there works.

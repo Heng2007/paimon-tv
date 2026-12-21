@@ -1,7 +1,7 @@
 """The overlay window: always on top, lockable, hideable, dark glass.
 
 It shows one of two views: the glass menu, or the round map. The map lets
-clicks through to the game except while Alt is held over it.
+clicks through to the game until the lock key makes it active.
 
 It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
@@ -21,7 +21,7 @@ class Overlay:
         self.hwnd = None
         self.restore_rect = None  # where to go back to; set only while maximized
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
-        self.map_active = False  # Alt is held, so the mouse works on the map
+        self.map_active = False  # the mouse works on the map, not the game
         self.game = None  # window to give focus back to
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
@@ -49,7 +49,6 @@ class Overlay:
         self.apply_style()
         hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey)
         threading.Thread(target=self.stay_on_top, daemon=True).start()
-        threading.Thread(target=self.watch_alt, daemon=True).start()
 
     def clear_background(self):
         """Black paints as fully transparent once the window is glass."""
@@ -71,14 +70,15 @@ class Overlay:
         if self.hidden and action != "hide":
             return
         if self.menu_rect and action != "hide":
-            if action == "lock":  # on the map this key goes back to the glass
-                self.close_map()
+            if action == "lock":
+                self.set_map_active(not self.map_active)
             return
         self.actions[action]()
 
     def apply_style(self):
         if self.menu_rect:
-            win32.set_mouse(self.hwnd, click_through=not self.map_active, can_focus=False)
+            win32.set_mouse(self.hwnd, click_through=not self.map_active,
+                            can_focus=self.map_active)
         else:
             win32.set_mouse(self.hwnd, click_through=self.locked, can_focus=not self.locked)
         win32.raise_to_top(self.hwnd)
@@ -98,33 +98,29 @@ class Overlay:
             if not self.hidden:
                 win32.raise_to_top(self.hwnd)
 
-    def watch_alt(self):
-        """Let the mouse use the map from when Alt is held over it until Alt is let go."""
-        while True:
-            time.sleep(0.03 if self.menu_rect else 0.2)
-            if not self.menu_rect or self.hidden:
-                continue
-            alt = win32.alt_is_down()
-            if alt and not self.map_active and self.cursor_on_map():
-                self.remember_game()
-                self.set_map_active(True)
-            elif not alt and self.map_active:
-                self.set_map_active(False)
-                self.focus_game()
-
-    def cursor_on_map(self):
-        rect = win32.get_rect(self.hwnd)
-        if not rect:
-            return False
-        left, top, right, bottom = rect
-        x, y = win32.get_cursor()
-        radius = (right - left) / 2
-        return (x - (left + right) / 2) ** 2 + (y - (top + bottom) / 2) ** 2 <= radius ** 2
-
     def set_map_active(self, active):
+        """Active: the mouse works on the map. Otherwise clicks go to the game."""
+        if active:
+            self.remember_game()
+        else:
+            self.focus_game()
         self.map_active = active
         self.apply_style()
         self.update_page()
+        if active:
+            win32.set_foreground(self.hwnd)  # also frees the mouse from the game
+            threading.Thread(target=self.watch_focus, daemon=True).start()
+
+    def watch_focus(self):
+        """Clicking back into the game also ends using the map."""
+        had_focus = False
+        while self.map_active:
+            focused = win32.get_foreground() == self.hwnd
+            if had_focus and not focused:
+                self.set_map_active(False)
+                return
+            had_focus = had_focus or focused
+            time.sleep(0.1)
 
     def remember_game(self):
         front = win32.get_foreground()
@@ -213,10 +209,12 @@ class Overlay:
         # Minimized counts as hidden, so the key brings it back.
         self.hidden = not (self.hidden or win32.is_minimized(self.hwnd))
         if self.hidden:
+            self.map_active = False
             self.focus_game()
         win32.show(self.hwnd, not self.hidden)
         if not self.hidden:
             self.apply_style()
+            self.update_page()
 
     def change_darkness(self, step):
         self.settings["darkness"] = min(100, max(0, self.settings["darkness"] + step))

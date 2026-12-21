@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 14:02 - Map control moved to Alt+Up
+- Holding Alt over the map did nothing while the game was in front, so it was removed.
+- Alt+Up now switches the mouse to the map, and back to the game. Clicking the game also switches back.
+- To return from the map to the glass, press Alt+Up and click the back button.
+
 ### 13:57 - Oculus map
 - Added an Oculus button on the glass. It replaces the glass with a round map under the game's minimap, showing all eight kinds of oculus.
 - Hold Alt with the mouse on the map to scroll to zoom, drag to move, or click the back button. Otherwise clicks go to the game.
