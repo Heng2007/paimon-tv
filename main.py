@@ -1,8 +1,17 @@
 """Paimon TV: start the overlay (only one copy at a time)."""
+import functools
+
+import bottle
 import webview
 
 from paimon import config, win32
 from paimon.overlay import Overlay
+
+# pywebview serves ui/ from here. It means to turn off caching but does not manage
+# to, and then an updated app can show its old page. If that ever happens again,
+# another port gets rid of whatever the browser kept.
+PORT = 42173
+bottle.static_file = functools.partial(bottle.static_file, headers={"Cache-Control": "no-store"})
 
 
 def main():
@@ -11,7 +20,7 @@ def main():
             f"Paimon TV is already running.\nPress Alt+{config.KEYS['hide']} if it is hidden.")
         return
     Overlay()
-    webview.start(private_mode=False, storage_path=str(config.DATA / "browser"))
+    webview.start(private_mode=False, storage_path=str(config.DATA / "browser"), http_port=PORT)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 16:21 - More things to find
+- Added buttons beside Oculus: Chests, Waypoints, Shrines, Puzzles, Ores and Specialties. Each opens the round map with the nearest one.
+- "Got it" is remembered for oculi, chests, shrines and puzzles. For waypoints, ores and specialties it skips that one until you close the app.
+- Alt+` opens the map with whatever you chose last.
+- Fixed: after an update, the app could still show its old page.
+
 ### 16:15 - Finds you on the game's big map
 - When the minimap is not enough, press M in the game: the app reads your position from the big map and the round map jumps there.
 - If it can't find you for a while, the round map says so and asks you to open the big map.

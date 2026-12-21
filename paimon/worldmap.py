@@ -1,4 +1,4 @@
-"""The world map, its underground and underwater layers, and oculus positions.
+"""The world map, its underground and underwater layers, and where things are.
 Downloaded once and then used offline.
 
 They come from HoYoverse's public interactive map. A position is in that map's
@@ -16,19 +16,17 @@ from concurrent.futures import ThreadPoolExecutor
 import cv2
 import numpy as np
 
-from . import config
+from . import config, markers
 
 FOLDER = config.DATA / "map"
 API = "https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc"
 QUERY = "?map_id=2&app_sn=ys_obc&lang=en-us"
 TILES = "https://act-webstatic.hoyoverse.com/map_manage/map/2"
-OCULI = {5: "Anemoculus", 6: "Geoculus", 194: "Electroculus", 403: "Dendroculus",
-         508: "Hydroculus", 626: "Pyroculus", 694: "Lunoculus", 833: "Cryoculus"}
 TILE = 256
 # Map level: how many map units one pixel covers. Level 3 is made from level 2.
 UNITS_PER_PIXEL = {1: 2, 2: 4, 3: 8}
 EMPTY_TILE = 100  # the server sends a tiny file where there is no map
-FORMAT = 2  # of info.json; raise it when download() saves something new
+FORMAT = 3  # of info.json; raise it when download() saves something new
 SURFACE = 0  # layer id
 DARK = 0.25  # on another layer, the game shows the surface this dark around it
 
@@ -75,7 +73,7 @@ class WorldMap:
                         or self.info.get("format") != FORMAT):
                     self.info = self.download(latest, on_progress)
             except (OSError, KeyError, ValueError):
-                if not self.info:
+                if not self.info or "markers" not in self.info:  # nothing, or too old
                     raise
                 # Offline or the server changed: the map we have still works.
             self.checked = True
@@ -127,8 +125,11 @@ class WorldMap:
                                    "rect": [image["l_x"], image["l_y"], image["r_x"], image["r_y"]]})
                     layer_of.update(dict.fromkeys(floor["point_ids"], floor["id"]))
 
+        same_map = self.info and self.info["version"] == version and "tiles" in self.info
         size = TILE * UNITS_PER_PIXEL[2]
-        coarse = [(2, x, y) for x in range(-(-width // size)) for y in range(-(-height // size))]
+        # Only a newer format of info.json: the tiles are here already.
+        coarse = [tuple(t) for t in self.info["tiles"] if t[0] == 2] if same_map else [
+            (2, x, y) for x in range(-(-width // size)) for y in range(-(-height // size))]
         total = len(coarse) * 2 + len(layers)  # corrected once we know which areas have a map
         with ThreadPoolExecutor(8) as pool:
             found = get_all(pool, get_tile, coarse)
@@ -137,21 +138,13 @@ class WorldMap:
             found += get_all(pool, get_tile, fine)
             layers = get_all(pool, get_layer, layers)
 
-        icons = {}
-        points = fetch_api("v1/map/point/list")
-        for label in points["label_list"]:
-            if label["id"] in OCULI:
-                (folder / f"icon_{label['id']}.png").write_bytes(fetch(label["icon"]))
-                icons[label["id"]] = OCULI[label["id"]]
         info = {
             "format": FORMAT,
             "version": version,
             "origin": latest["origin"],
             "tiles": found,
             "layers": layers,
-            "oculi": [[p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1),
-                       layer_of.get(p["id"], SURFACE)]
-                      for p in points["point_list"] if p["label_id"] in icons],
+            **self.download_markers(folder, layer_of),
         }
         # Written last, so an interrupted download starts again.
         (FOLDER / "info.json").write_text(json.dumps(info), "utf-8")
@@ -159,6 +152,31 @@ class WorldMap:
             if old.is_dir() and old != folder:
                 shutil.rmtree(old, ignore_errors=True)
         return info
+
+    def download_markers(self, folder, layer_of):
+        """{"markers": kind -> [id, label, x, y, layer], "names": label -> name}"""
+        kinds = {label: kind for kind, labels in markers.LABELS.items() for label in labels}
+        for category in fetch_api("v1/map/label/tree")["tree"]:
+            for kind, number in markers.CATEGORIES.items():
+                if category["id"] == number:
+                    kinds.update({label["id"]: kind for label in category["children"]})
+        points = fetch_api("v1/map/point/list")
+        labels = [label for label in points["label_list"] if label["id"] in kinds]
+
+        def get_icon(label):
+            path = folder / f"icon_{label['id']}.png"
+            if not path.exists():
+                path.write_bytes(fetch(label["icon"]))
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(get_icon, labels))
+        places = {kind: [] for kind in markers.KINDS}
+        names = {str(label["id"]): label["name"] for label in labels}
+        for p in points["point_list"]:
+            if str(p["label_id"]) in names:
+                places[kinds[p["label_id"]]].append(
+                    [p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1),
+                     layer_of.get(p["id"], SURFACE)])
+        return {"markers": places, "names": names}
 
     def path(self, name):
         return FOLDER / self.info["version"] / name
@@ -222,11 +240,11 @@ class WorldMap:
             out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - alpha) + part[:, :, :3] * alpha
         return out.astype(np.uint8)
 
-    def nearest_oculus(self, x, y, found):
-        """The closest oculus whose id is not in found, or None."""
-        left = [o for o in self.info["oculi"] if o[0] not in found]
+    def nearest(self, kind, x, y, done):
+        """The closest thing of a kind whose id is not in done, or None."""
+        left = [place for place in self.info["markers"][kind] if place[0] not in done]
         if not left:
             return None
-        number, kind, ox, oy, layer = min(left, key=lambda o: (o[2] - x) ** 2 + (o[3] - y) ** 2)
-        return {"id": number, "kind": kind, "name": OCULI[kind], "x": ox, "y": oy,
+        number, label, px, py, layer = min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2)
+        return {"id": number, "label": label, "name": self.info["names"][str(label)], "x": px, "y": py,
                 "layer": self.layers.get(layer)}

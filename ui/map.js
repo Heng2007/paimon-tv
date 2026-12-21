@@ -1,10 +1,11 @@
-// The round map: the player and the nearest oculus, drawn on a canvas.
+// The round map: the player and the nearest oculus, chest or other thing chosen on
+// the glass, drawn on a canvas.
 // Positions are in map units, see paimon/worldmap.py.
 const TILE = 256;
 const UNITS_PER_PIXEL = { 1: 2, 2: 4 };
 const MIN_ZOOM = 0.03, MAX_ZOOM = 3; // screen pixels per map unit
 const START_ZOOM = 1.2;              // the closest a refresh zooms in by itself
-const PIN = 13;                      // half an oculus pin's width
+const PIN = 13;                      // half a pin's width
 const EDGE_ROOM = 52;                // keeps the pin clear of the buttons
 
 const map = document.getElementById('map');
@@ -14,7 +15,7 @@ const undo = document.getElementById('undo');
 const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
-let player = null, layer = null, oculus = null, // layer: underground or underwater, or null
+let player = null, layer = null, target = null, // layer: underground or underwater, or null
   lastFound = null, busy = false;
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
@@ -45,6 +46,10 @@ async function refresh() {
       const ready = await pywebview.api.prepare_map();
       if (ready.error) return void (message.textContent = ready.error);
       origin = ready.origin;
+      message.textContent = 'Finding you…';
+    }
+    if (player) { // something else may have been chosen
+      show(await pywebview.api.view());
       message.textContent = 'Finding you…';
     }
     show(await pywebview.api.locate(false));
@@ -98,18 +103,18 @@ function show(result) {
   lost = !!result.error;
   misses = 0;
   if (!result.error) {
-    ({ player, layer, oculus } = result);
-    if (!oculus) message.textContent = 'You found every oculus!';
+    ({ player, layer, target } = result);
+    if (!target) message.textContent = 'Nothing left to find here!';
     if (following) center();
   }
   undo.hidden = !lastFound;
   draw();
 }
 
-// The player in the middle, zoomed so the oculus fits too.
+// The player in the middle, zoomed so the target fits too.
 function center() {
   const room = map.clientWidth / 2 - EDGE_ROOM;
-  const distance = oculus ? Math.hypot(oculus.x - player.x, oculus.y - player.y) : 0;
+  const distance = target ? Math.hypot(target.x - player.x, target.y - player.y) : 0;
   view = { x: player.x, y: player.y, zoom: clampZoom(Math.min(START_ZOOM, room / (distance || 1))) };
 }
 
@@ -172,11 +177,11 @@ function paint() {
     const [x0, y0] = toScreen(layer.rect[0], layer.rect[1]), [x1, y1] = toScreen(layer.rect[2], layer.rect[3]);
     if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
   }
-  if (oculus) paintOculus(pen, ...toScreen(oculus.x, oculus.y));
+  if (target) paintTarget(pen, ...toScreen(target.x, target.y));
   paintPlayer(pen, ...toScreen(player.x, player.y));
 }
 
-function paintOculus(pen, x, y) {
+function paintTarget(pen, x, y) {
   pen.beginPath();
   pen.arc(x, y, PIN, 0, 2 * Math.PI);
   pen.fillStyle = '#2b3140e6';
@@ -184,12 +189,12 @@ function paintOculus(pen, x, y) {
   pen.lineWidth = 1.5;
   pen.strokeStyle = '#ece5d8';
   pen.stroke();
-  const icon = image(`icon_${oculus.kind}.png`);
+  const icon = image(`icon_${target.label}.png`);
   if (icon) pen.drawImage(icon, x - PIN + 2, y - PIN + 2, 2 * PIN - 4, 2 * PIN - 4);
-  if (oculus.layer?.id !== layer?.id) paintOtherLayer(pen, x + PIN - 2, y + PIN - 2);
+  if (target.layer?.id !== layer?.id) paintOtherLayer(pen, x + PIN - 2, y + PIN - 2);
 }
 
-// A small stack of sheets: this oculus is on another layer than the player.
+// A small stack of sheets: this target is on another layer than the player.
 function paintOtherLayer(pen, x, y) {
   pen.beginPath();
   pen.arc(x, y, 6.5, 0, 2 * Math.PI);
@@ -273,9 +278,11 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   addEventListener(type, () => { grabbed = null; clearInterval(zooming); });
 }
 
-document.getElementById('oculus').onclick = () => pywebview.api.open_map();
+for (const button of document.querySelectorAll('#kinds button')) {
+  button.onclick = () => pywebview.api.show_on_map(button.dataset.kind);
+}
 document.getElementById('back').onclick = () => pywebview.api.close_map();
 document.getElementById('refresh').onclick = refresh;
-document.getElementById('found').onclick = () => markFound(oculus?.id, true);
+document.getElementById('found').onclick = () => markFound(target?.id, true);
 undo.onclick = () => markFound(lastFound, false);
 undo.hidden = true;

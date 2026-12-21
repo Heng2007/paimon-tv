@@ -12,12 +12,14 @@ Last updated: 2026-12-21.
 2. Commit and push every change to `main`. The user asked for this.
 3. In the same commit, add an entry to [CHANGELOG.md](CHANGELOG.md), and update
    this file if anything here is no longer true.
-4. Never read, hook, or inject into the game process, and never use a keyboard
+4. Stress test every change before pushing (the user asked for this): fast random
+   clicks and hotkeys, many refreshes in a row, memory growth, and all features.
+5. Never read, hook, or inject into the game process, and never use a keyboard
    hook. Genshin Impact has anti-cheat. The overlay must stay an ordinary window
    that uses `RegisterHotKey`. Do not poll keys with `GetAsyncKeyState` either:
    the game runs as administrator, so Windows hides its key presses from us.
    Holding Alt to use the map was tried that way and did not work in the game.
-5. Never let the overlay become the active window (no `SetForegroundWindow`, no
+6. Never let the overlay become the active window (no `SetForegroundWindow`, no
    clickable web page). The game minimizes itself when it loses focus.
 
 ## Goal
@@ -31,18 +33,18 @@ commit `d3b694d`.
 
 The overlay has two views:
 
-- **Glass menu**: dark glass with window buttons, the Oculus button, and how often the
-  round map refreshes (0.5, 1, 2 or 5 s; the user chose these). The user
-  tried clear glass and chose dark. New options go here as buttons.
-- **Round map**: opened by Oculus. The glass disappears and a circle under the
-  game's minimap shows only the player and the nearest oculus not yet found, as the
-  user asked. It finds the player when opened or refreshed, then again as
+- **Glass menu**: dark glass with window buttons, one button for each kind of thing to
+  find, and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
+  these). The user tried clear glass and chose dark. New options go here as buttons.
+- **Round map**: opened by one of those buttons. The glass disappears and a circle under the
+  game's minimap shows only the player and the nearest oculus, chest or
+  other thing chosen, as the user asked. It finds the player when opened or refreshed, then again as
   often as set on the glass (2 s unless changed). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
   out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
   that is the game's own feature, not ours. The user wants this to work with one
   hand on the keyboard.
 
-Ideas mentioned but not decided: marker choices other than oculi, a daily
+Ideas mentioned but not decided: choosing one specialty or ore, a daily
 checklist, resin timer, character builds.
 
 | Hotkey | Action |
@@ -64,6 +66,7 @@ checklist, resin timer, character builds.
 | `paimon/guide.py` | What the round map shows: takes the screenshot, finds player and oculus. |
 | `paimon/locate.py` | Finds the player by matching the minimap with the world map (OpenCV). |
 | `paimon/bigmap.py` | Finds the player on the game's big map (M) with SIFT keypoints. |
+| `paimon/markers.py` | The kinds of things to find. To add one, see the note in the file. |
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
@@ -104,7 +107,7 @@ checklist, resin timer, character builds.
 - Layers: 312 underground and underwater images with their coordinates come with the
   map (`v2/map/point_group`). On a layer the game draws it over the surface darkened
   to about 25%, and `layer_image` in `worldmap.py` rebuilds that for matching. The
-  round map draws it the same way. 332 oculi are known to be on a layer; the pin
+  round map draws it the same way. 326 oculi are known to be on a layer; the pin
   gets a small yellow badge when that is not the player's layer.
 - Limits: open world of Teyvat only (no domains or separate maps), minimap must keep
   north up, game must fill the screen, and open sea cannot be matched. Height within
@@ -113,7 +116,11 @@ checklist, resin timer, character builds.
   interactive map (about 55 MB into `.video-overlay/map`). That is not a documented
   API, so it may change. The app asks for the version once per run and downloads
   again after a game update, or when `FORMAT` in `worldmap.py` is raised. Do not commit these files; they belong to HoYoverse.
-- Oculi marked as found are in `settings.json` under `found`.
+- "Got it": things taken once (oculi, chests, shrines, puzzles) are remembered in
+  `settings.json` under `found`. Waypoints, ores and specialties are only skipped
+  until the app closes, since they stay or grow back.
+- `main.py` turns off caching for the page. Without that, the app showed its old page
+  after an update.
 - Mouse input: the overlay window lets every click through. `mouse.py` puts an
   invisible, never-active window exactly over it and sends the events to the page
   through WebView2's DevTools call `Input.dispatchMouseEvent`. After moving or

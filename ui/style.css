@@ -74,6 +74,12 @@ body {
   background: rgb(255 255 255 / 22%);
 }
 
+#kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 #refresh-setting {
   display: flex;
   flex-wrap: wrap;

@@ -56,7 +56,7 @@ class Overlay:
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
-            self.set_refresh)
+            self.set_refresh, self.show_on_map, self.view)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -221,6 +221,15 @@ class Overlay:
             self.settings["refresh"] = seconds
             config.save_settings(self.settings)
             self.update_page()
+
+    @one_at_a_time
+    def show_on_map(self, kind):
+        self.guide.choose(kind)
+        config.save_settings(self.settings)
+        self.open_map()
+
+    def view(self):
+        return self.guide.view()
 
     @one_at_a_time
     def mark_found(self, number, is_found):

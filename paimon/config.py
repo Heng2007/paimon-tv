@@ -24,9 +24,10 @@ MIN_SIZE = (240, 135)
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
 REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
-# darkness: of the glass in %. found: ids of the oculi already collected.
+# darkness: of the glass in %. found: ids of the oculi, chests, ... already taken.
+# showing: what the round map points to, see markers.py.
 # refresh: seconds between automatic refreshes of the round map.
-DEFAULTS = {"darkness": 90, "rect": None, "found": [], "refresh": 2}
+DEFAULTS = {"darkness": 90, "rect": None, "found": [], "refresh": 2, "showing": "oculi"}
 
 
 def load_settings():

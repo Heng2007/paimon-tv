@@ -1,4 +1,4 @@
-"""What the round map shows: the player and the nearest oculus not yet found."""
+"""What the round map shows: the player and the nearest oculus, chest or other thing."""
 import base64
 import threading
 import time
@@ -8,10 +8,13 @@ import numpy as np
 from . import win32
 from .bigmap import BigMap
 from .locate import Locator, minimap_area
+from .markers import KINDS, ONCE
 from .worldmap import WorldMap
 
 FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
 SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
+
+UNKNOWN = "Can't tell where you are. Open the game's map (M) for a moment."
 
 
 class Guide:
@@ -20,6 +23,7 @@ class Guide:
         self.world = WorldMap()
         self.locator = Locator(self.world)
         self.big_map = BigMap(self.world, self.locator)
+        self.skipped = set()  # ids passed over with "got it" that will be back next time
         self.player = None  # x, y, heading, layer
         self.lock = threading.Lock()
         self.last_full_search = 0
@@ -40,8 +44,8 @@ class Guide:
         return data and base64.b64encode(data).decode()
 
     def locate(self, monitor, covered, automatic):
-        """covered: where our own window is. Returns what to show, {"error": ...}, or for automatic refreshes also
-        {"unchanged": True}.
+        """covered: where our own window is. Returns what to show, {"error": ...}, or
+        for automatic refreshes also {"unchanged": True}.
         """
         with self.lock:
             picture = self.capture(minimap_area(monitor))
@@ -55,7 +59,7 @@ class Guide:
                 spot = self.big_map.locate(self.capture(monitor), covered)
             self.last_picture = picture if spot else None
         if not spot:
-            return {"error": "Can't tell where you are. Open the game's map (M) for a moment."}
+            return {"error": UNKNOWN}
         self.player = spot
         return self.view()
 
@@ -77,16 +81,30 @@ class Guide:
         self.last_full_search = time.monotonic()
         return True
 
+    def choose(self, kind):
+        """What to point to from now on, see markers.py."""
+        if kind in KINDS:
+            self.settings["showing"] = kind
+
     def mark_found(self, number, is_found):
-        found = self.settings["found"]
-        if is_found and number not in found:
-            found.append(number)
-        elif not is_found and number in found:
-            found.remove(number)
+        if self.settings["showing"] in ONCE:
+            found = self.settings["found"]
+            if is_found and number not in found:
+                found.append(number)
+            elif not is_found and number in found:
+                found.remove(number)
+        elif is_found:
+            self.skipped.add(number)
+        else:
+            self.skipped.discard(number)
         return self.view()
 
     def view(self):
+        """The player at the last known position, and the nearest thing chosen."""
+        if not self.player:
+            return {"error": UNKNOWN}
         x, y, heading = (float(n) for n in self.player[:3])
+        done = self.skipped.union(self.settings["found"])
         return {"player": {"x": x, "y": y, "heading": heading},
                 "layer": self.world.layers.get(self.player[3]),  # None on the surface
-                "oculus": self.world.nearest_oculus(x, y, set(self.settings["found"]))}
+                "target": self.world.nearest(self.settings["showing"], x, y, done)}
