@@ -34,11 +34,12 @@ The overlay has two views:
 - **Glass menu**: dark glass with window buttons and one option, Oculus. The user
   tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by Oculus. The glass disappears and a circle under the
-  game's minimap shows all oculi. With the mouse on
-  the circle, drag pans, and zoom out, back and zoom in buttons show
-  (hold a zoom button to keep zooming). Scrolling zooms too. In the game, the
-  player holds Alt to get a cursor; that is the game's own feature, not ours. The
-  user wants this to work with one hand on the keyboard. The user said not to worry about the player's location for now.
+  game's minimap shows only the player and the nearest oculus not yet found, as the
+  user asked. Opening it or pressing refresh finds the player; it does not follow
+  them live. Buttons show with the mouse on the circle: refresh, got it, undo, zoom
+  out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
+  that is the game's own feature, not ours. The user wants this to work with one
+  hand on the keyboard.
 
 Ideas mentioned but not decided: marker choices other than oculi, a daily
 checklist, resin timer, character builds.
@@ -59,12 +60,16 @@ checklist, resin timer, character builds.
 | `main.py` | Entry point; allows only one running copy. |
 | `paimon/config.py` | Hotkeys, paths, saved settings. |
 | `paimon/overlay.py` | The window and the action behind each hotkey. |
+| `paimon/guide.py` | What the round map shows: takes the screenshot, finds player and oculus. |
+| `paimon/locate.py` | Finds the player by matching the minimap with the world map (OpenCV). |
+| `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `ui/` | The page shown in the overlay (HTML and CSS). |
 
-- Stack: Python 3.11, pywebview 6.2.1 (WebView2). There are no other dependencies.
+- Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
+  player position. Versions are pinned in `Paimon TV.bat`.
 - The venv, settings and browser data are in `%USERPROFILE%\.video-overlay`, not
   in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
 - New hotkey: add the key to `KEYS` in `config.py` and the action to
@@ -76,24 +81,29 @@ checklist, resin timer, character builds.
   resizing (edges) and the minimize, maximize and close buttons, by calling the
   functions that `overlay.py` exposes. The user does not want a title bar band. Put `class="no-drag"` on content that needs its own
   mouse handling; buttons, links and inputs are already excluded.
-- The map is the site's official embed in an iframe (`ui/map.js`), documented at
-  https://genshin-impact-map.appsample.com/help/embed/. It has no public API, so
-  do not use its private data servers. The iframe is hidden, not removed, when the
-  map closes, so its place and zoom are kept. Its corner label is cropped on purpose.
+- Player position: `locate.py` compares a screenshot of the minimap with the map
+  (template matching, no trained model). It reads the screen only, never the game.
+  The minimap covers 0.56 map units per pixel at 1080p. It returns nothing unless
+  the best place clearly beats the second best, so prefer "unsure" over a guess if
+  you tune it. Whole map: about 3 s. Near the last position: under 0.1 s.
+- Limits: open world of Teyvat only (no domains, caves or separate maps), minimap
+  must keep north up, game must fill the screen, and open sea cannot be matched.
+  Oculus height is unknown, so one may be above or below the player.
+- Map images and oculus positions come from the servers behind HoYoverse's public
+  interactive map (about 25 MB into `.video-overlay/map`). That is not a documented
+  API, so it may change. The app asks for the version once per run and downloads
+  again after a game update. Do not commit these files; they belong to HoYoverse.
+- Oculi marked as found are in `settings.json` under `found`.
 - Mouse input: the overlay window lets every click through. `mouse.py` puts an
   invisible, never-active window exactly over it and sends the events to the page
   through WebView2's DevTools call `Input.dispatchMouseEvent`. After moving or
   resizing the overlay, call `refresh()` so the catcher follows.
-- For "mouse is over the overlay" in CSS use the `mouse-inside` class, not `:hover`,
-  around the map: the embed runs in another process and `:hover` misses moves.
 - Map drags must always end, or the map sticks to the mouse. The game can take the
   button release when Alt is let go, so `mouse.py` ends a drag when the button is
-  up, capture is lost, or the cursor leaves the circle. The map buttons ignore the
-  mouse during a drag (`mouse-dragging` class), or they would get the release.
+  up, capture is lost, or the cursor leaves the circle.
 - The game sees the real scroll wheel even while the mouse is on the overlay, so its
   camera zooms too (confirmed by the user). Do not build features that need the
-  wheel, and do not try to block it: that takes a mouse hook. The zoom buttons send
-  a scroll event to the page only.
+  wheel, and do not try to block it: that takes a mouse hook.
 - Typing does not work yet, since the overlay never has the keyboard. A text box
   would need its own solution.
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
@@ -105,18 +115,17 @@ checklist, resin timer, character builds.
 
 ## Tested
 
-On an invisible desktop, by posting hotkey messages: page loads, lock and unlock,
-hide and show, darkness, always on top, settings saved on close, and move, resize,
-minimize, maximize and close. Map: opening, zoom by
-wheel and buttons, drag, drags whose release is lost or lands on a button, leaving and returning, both
-ways back, and closing the app from it. Mouse messages were posted to the catcher.
+On an invisible desktop, with mouse messages posted to the catcher: all glass and map
+buttons, hotkeys, dragging (also with lost releases), saving, closing. The "screen"
+was the user's own screenshots.
 
-On the real screen, with a tiny test window: `make_glass` shows what is behind.
-The user's screenshot shows the see-through window working over the game.
-The launcher starts `main.py`, seen running on the user's PC.
+Position: right on the user's three screenshots (all near Liyue Harbor), and on 54
+synthetic minimaps from all regions 41 right, 13 unsure, 0 wrong. Oculus positions
+line up with the map image.
 
 ## Not tested yet
 
-- That map drags no longer stick over the real game, and whether the game reacts to clicks or
-  drags on the overlay while Alt is held.
-- Moving and resizing with a real mouse.
+- Finding the player in the running game, in regions other than Liyue, at night, and
+  on screens other than 1920x1080.
+- Whether the game reacts to clicks or drags on the overlay while Alt is held.
+- First start with the new packages through `Paimon TV.bat` on the user's PC.

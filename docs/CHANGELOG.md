@@ -5,6 +5,13 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-21
 
+### 14:46 - Player position and nearest oculus
+- The round map now shows where you are and the nearest oculus you have not found, instead of the embedded website with every oculus.
+- Your position and direction are read from a screenshot of the game's minimap. The matching runs on your PC, and nothing is read from the game itself.
+- New buttons: refresh, got it (shows the next oculus) and undo. Found oculi are remembered.
+- The map (about 25 MB) downloads the first time, and again after game updates.
+- `Paimon TV.bat` installs two more packages: OpenCV and NumPy.
+
 ### 14:25 - Map no longer sticks to the mouse
 - The map moves only while the mouse button is held. It used to keep following the mouse if Alt was let go during a drag, or if the drag ended on one of the map's buttons.
 - A map drag now stops when the cursor leaves the circle.

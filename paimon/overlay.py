@@ -13,6 +13,7 @@ import time
 import webview
 
 from . import config, hotkeys, win32
+from .guide import Guide
 from .mouse import MouseCatcher
 
 
@@ -24,6 +25,7 @@ class Overlay:
         self.restore_rect = None  # where to go back to; set only while maximized
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
         self.mouse = None
+        self.guide = Guide(self.settings)
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
             "map": self.toggle_map,
@@ -38,7 +40,8 @@ class Overlay:
             frameless=True, easy_drag=False)
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
-            self.open_map, self.close_map, self.zoom, self.set_cursor)
+            self.open_map, self.close_map, self.set_cursor,
+            self.prepare_map, self.map_file, self.locate, self.mark_found)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -148,9 +151,10 @@ class Overlay:
         scale = (bottom - top) / 1080
         x, y, size = (round(n * scale) for n in config.MAP_CIRCLE)
         self.menu_rect = win32.get_rect(self.hwnd)
-        self.window.evaluate_js(f"showMap({size})")
         win32.set_rect(self.hwnd, [left + x - size // 2, top + y - size // 2,
                                    left + x - size // 2 + size, top + y - size // 2 + size])
+        time.sleep(0.05)  # let the glass leave the screen before the minimap is captured
+        self.window.evaluate_js(f"showMap({size})")
         self.mouse.set_cursor("")
         self.refresh()
 
@@ -165,13 +169,21 @@ class Overlay:
         self.refresh()
         self.update_page()
 
-    def zoom(self, direction):
-        """1 zooms the map in one step, -1 out. The embed offers no zoom call, so
-        this gives it a scroll of its own that the game cannot see.
-        """
-        left, top, right, bottom = win32.get_rect(self.hwnd)
-        self.mouse.send("mouseWheel", (right - left) // 2, (bottom - top) // 2,
-                        deltaX=0, deltaY=-120 * direction)
+    def prepare_map(self):
+        """Returns once the map is ready. The page shows the progress meanwhile."""
+        return self.guide.prepare(
+            lambda percent: self.window.evaluate_js(f"showProgress({percent})"))
+
+    def map_file(self, name):
+        return self.guide.map_file(name)
+
+    def locate(self):
+        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True))
+
+    def mark_found(self, number, is_found):
+        result = self.guide.mark_found(number, is_found)
+        config.save_settings(self.settings)
+        return result
 
     def close(self):
         self.window.destroy()

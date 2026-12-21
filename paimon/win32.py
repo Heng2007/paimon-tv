@@ -1,10 +1,11 @@
 """The Windows calls the overlay needs. All ctypes code lives here."""
 import ctypes
+import struct
 from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-gdi32 = ctypes.WinDLL("gdi32")
+gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
 dwmapi = ctypes.WinDLL("dwmapi")
 
 
@@ -70,6 +71,19 @@ user32.SetCursor.argtypes = [wintypes.HANDLE]
 user32.GetDpiForWindow.argtypes = [wintypes.HWND]
 kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
 kernel32.GetModuleHandleW.restype = wintypes.HANDLE
+user32.GetDC.argtypes = [wintypes.HWND]
+user32.GetDC.restype = wintypes.HDC
+user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+gdi32.CreateCompatibleDC.restype = wintypes.HDC
+gdi32.CreateDIBSection.argtypes = [
+    wintypes.HDC, ctypes.c_void_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p),
+    wintypes.HANDLE, wintypes.DWORD]
+gdi32.CreateDIBSection.restype = wintypes.HANDLE
+gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HANDLE]
+gdi32.SelectObject.restype = wintypes.HANDLE
+gdi32.BitBlt.argtypes = [wintypes.HDC] + [ctypes.c_int] * 4 + [wintypes.HDC] + [ctypes.c_int] * 2 + [wintypes.DWORD]
+gdi32.DeleteDC.argtypes = [wintypes.HDC]
 gdi32.CreateEllipticRgn.argtypes = [ctypes.c_int] * 4
 gdi32.CreateEllipticRgn.restype = wintypes.HANDLE
 gdi32.CreateRectRgn.argtypes = [ctypes.c_int] * 4
@@ -95,6 +109,7 @@ MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
+SRCCOPY = 0x00CC0020
 
 VK = {
     "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "Home": 0x24,
@@ -188,6 +203,29 @@ def get_cursor():
 def get_scale(hwnd):
     """1.0 at 100% display scaling, 1.5 at 150%."""
     return user32.GetDpiForWindow(hwnd) / 96
+
+
+# ---- Screen ----
+def screenshot(rect):
+    """What the screen shows inside rect, as raw BGRA bytes, top row first."""
+    left, top, right, bottom = rect
+    width, height = right - left, bottom - top
+    header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
+    bits = ctypes.c_void_p()
+    screen = user32.GetDC(None)
+    memory = gdi32.CreateCompatibleDC(screen)
+    bitmap = gdi32.CreateDIBSection(screen, header, 0, ctypes.byref(bits), None, 0)
+    previous = gdi32.SelectObject(memory, bitmap)
+    try:
+        if not gdi32.BitBlt(memory, 0, 0, width, height, screen, left, top, SRCCOPY):
+            raise ctypes.WinError(ctypes.get_last_error())
+        gdi32.GdiFlush()
+        return ctypes.string_at(bits, width * height * 4)
+    finally:
+        gdi32.SelectObject(memory, previous)
+        gdi32.DeleteObject(bitmap)
+        gdi32.DeleteDC(memory)
+        user32.ReleaseDC(None, screen)
 
 
 # ---- Mouse catcher window (used by mouse.py) ----

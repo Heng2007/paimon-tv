@@ -15,7 +15,13 @@
     <button id="close" title="Close">&#xE8BB;</button>
   </div>
   <div id="map" class="no-drag">
-    <!-- map.js adds the map itself the first time it is opened -->
+    <canvas id="map-view"></canvas>
+    <div id="map-message"></div>
+    <div id="map-tools">
+      <button id="refresh" title="Find me again">&#xE72C;</button>
+      <button id="found" title="Got this oculus, show the next one">&#xE73E;</button>
+      <button id="undo" title="Undo: I don't have it yet">&#xE7A7;</button>
+    </div>
     <div id="map-buttons">
       <button id="zoom-out" title="Zoom out">&#xE738;</button>
       <button id="back" title="Back">&#xE72B;</button>

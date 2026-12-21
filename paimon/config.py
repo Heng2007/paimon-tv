@@ -1,4 +1,5 @@
 """Hotkeys, file locations, and the settings remembered between runs."""
+import copy
 import json
 import os
 from pathlib import Path
@@ -22,15 +23,16 @@ MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
-DEFAULTS = {"darkness": 90, "rect": None}  # darkness of the glass in %
+# darkness of the glass in %; found: ids of the oculi already collected
+DEFAULTS = {"darkness": 90, "rect": None, "found": []}
 
 
 def load_settings():
     try:
-        saved = json.loads(SETTINGS.read_text("utf-8"))
-        return {name: saved.get(name, default) for name, default in DEFAULTS.items()}
+        saved = copy.deepcopy(DEFAULTS) | json.loads(SETTINGS.read_text("utf-8"))
+        return {name: saved[name] for name in DEFAULTS}
     except (OSError, ValueError):
-        return dict(DEFAULTS)
+        return copy.deepcopy(DEFAULTS)
 
 
 def save_settings(settings):

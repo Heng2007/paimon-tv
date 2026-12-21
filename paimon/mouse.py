@@ -21,7 +21,7 @@ class MouseCatcher:
         self.dpi_scale = dpi_scale
         self.cursor = CURSORS[""]
         self.shape = None
-        self.pressed = self.dragging = self.inside = False
+        self.pressed = self.inside = False
         self.position = 0, 0
         self.last_move = None
         self.proc = win32.WNDPROC(self.on_message)  # kept, or Python would free it
@@ -65,16 +65,11 @@ class MouseCatcher:
             self.position = x, y
             if not self.inside:
                 self.inside = True
-                self.mark_page("mouse-inside", True)
                 win32.notify_on_leave(hwnd)
-            if self.pressed and not self.dragging:
-                self.dragging = True
-                self.mark_page("mouse-dragging", True)
             self.send("mouseMoved", x, y)
         elif message == win32.WM_MOUSELEAVE:
             self.release()
             self.inside = False
-            self.mark_page("mouse-inside", False)
             self.send("mouseMoved", 0, 0)  # the corner has nothing to hover
         elif message in (win32.WM_LBUTTONDOWN, win32.WM_LBUTTONDBLCLK):
             self.pressed = True
@@ -104,20 +99,6 @@ class MouseCatcher:
         if self.pressed:
             self.pressed = False
             self.send("mouseReleased", *self.position, clickCount=1)
-        if self.dragging:
-            self.dragging = False
-            self.mark_page("mouse-dragging", False)
-
-    def mark_page(self, name, on):
-        """Set a class on the page. Its own :hover misses moves that go straight
-        to the embedded map, which runs in another process.
-        """
-        from System import Action
-        script = f"document.documentElement.classList.toggle('{name}', {str(on).lower()})"
-        try:
-            self.webview2.BeginInvoke(Action(lambda: self.webview2.ExecuteScriptAsync(script)))
-        except Exception:  # the overlay is closing
-            pass
 
     def send(self, kind, x, y, **extra):
         """Give the page a mouse event, without the page's window being touched."""

@@ -85,7 +85,6 @@ body {
   display: none;
 }
 
-/* Hidden, not removed, so the map keeps its place and zoom. */
 #map {
   visibility: hidden;
   position: fixed;
@@ -104,44 +103,57 @@ body {
   visibility: visible;
 }
 
-.mouse-inside #map {
+#map:hover {
   border-color: #e3c27a; /* the mouse is on the map */
 }
 
-/* Drawn larger than the circle and shrunk, so the pins are small enough. The
-   extra margin pushes the site's own corner label outside the circle. */
-#map iframe {
-  --scale: 0.6;
-  --margin: 45px;
+#map-view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#map-message {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: calc(var(--circle) / var(--scale) + 2 * var(--margin));
-  height: calc(var(--circle) / var(--scale) + 2 * var(--margin));
-  border: 0;
-  transform: translate(-50%, -50%) scale(var(--scale));
+  width: 70%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 70%);
+  font-size: 12px;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
+#map-message:empty {
+  display: none;
+}
+
+#map-tools,
 #map-buttons {
   display: none;
   position: absolute;
-  bottom: 12px;
   left: 50%;
-  z-index: 1;
   gap: 3px;
   transform: translateX(-50%);
 }
 
-.mouse-inside #map-buttons {
+#map-tools {
+  top: 12px;
+}
+
+#map-buttons {
+  bottom: 12px;
+}
+
+#map:hover #map-tools,
+#map:hover #map-buttons {
   display: flex;
 }
 
-/* A map drag that ends on a button must still end on the map, or it sticks. */
-.mouse-dragging #map-buttons:not(:active) {
-  pointer-events: none;
-}
-
-#map-buttons button {
+#map button {
   width: 26px;
   height: 24px;
   padding: 0;
@@ -152,6 +164,10 @@ body {
   font: 11px var(--icons);
 }
 
-#map-buttons button:hover {
+#map button:hover {
   background: rgb(0 0 0 / 90%);
+}
+
+#map button[hidden] {
+  display: none;
 }
