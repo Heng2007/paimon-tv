@@ -2,7 +2,7 @@
 
 Notes for any AI agent working on this project. Agents on different sessions
 often cannot message each other, so this file is how they stay in step.
-Last updated: 2026-12-21.
+Last updated: 2026-12-22.
 
 ## Rules
 
@@ -34,7 +34,7 @@ commit `d3b694d`.
 The overlay has two views:
 
 - **Glass menu**: dark glass with window buttons, one button for each kind of thing to
-  find, and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
+  find, the account in use, and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
   these). The user tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
@@ -117,7 +117,11 @@ checklist, resin timer, character builds.
   API, so it may change. The app asks for the version once per run and downloads
   again after a game update, or when `FORMAT` in `worldmap.py` is raised. Do not commit these files; they belong to HoYoverse.
 - "Got it": things taken once (oculi, chests, shrines, puzzles) are remembered in
-  `settings.json` under `found`. Waypoints, ores and specialties are only skipped
+  `settings.json`, one list per game account (`accounts`, and `account` for the one in
+  use; use `config.found(settings)`). The user asked for accounts so that several game
+  accounts on one PC keep their own lists. Names are numbers because there is no typing;
+  removing asks twice and ignores a double click; at most 10. Old `found` lists become
+  Account 1. Waypoints, ores and specialties are only skipped
   until the app closes, since they stay or grow back.
 - `main.py` turns off caching for the page. Without that, the app showed its old page
   after an update.

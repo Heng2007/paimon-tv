@@ -3,6 +3,13 @@
 Every change to Paimon TV, newest first. Times are local (UTC-5).
 Add an entry in the same commit as the change it describes.
 
+## 2026-12-22
+
+### 17:10 - One list per game account
+- The glass has an Account row: switch with the arrows, add with +, remove with the bin (click it twice, a second apart).
+- Each account has its own "got it" list, so several game accounts can share one PC. The list from before becomes Account 1.
+- Accounts are named Account 1, 2 and so on, since the overlay can't take typing. Up to 10.
+
 ## 2026-12-21
 
 ### 16:21 - More things to find

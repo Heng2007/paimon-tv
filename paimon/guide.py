@@ -5,7 +5,7 @@ import time
 
 import numpy as np
 
-from . import win32
+from . import config, win32
 from .bigmap import BigMap
 from .locate import Locator, minimap_area
 from .markers import KINDS, ONCE
@@ -81,6 +81,10 @@ class Guide:
         self.last_full_search = time.monotonic()
         return True
 
+    def switch_account(self):
+        """Skipped things are skipped by the player who skipped them."""
+        self.skipped.clear()
+
     def choose(self, kind):
         """What to point to from now on, see markers.py."""
         if kind in KINDS:
@@ -88,7 +92,7 @@ class Guide:
 
     def mark_found(self, number, is_found):
         if self.settings["showing"] in ONCE:
-            found = self.settings["found"]
+            found = config.found(self.settings)
             if is_found and number not in found:
                 found.append(number)
             elif not is_found and number in found:
@@ -104,7 +108,7 @@ class Guide:
         if not self.player:
             return {"error": UNKNOWN}
         x, y, heading = (float(n) for n in self.player[:3])
-        done = self.skipped.union(self.settings["found"])
+        done = self.skipped.union(config.found(self.settings))
         return {"player": {"x": x, "y": y, "heading": heading},
                 "layer": self.world.layers.get(self.player[3]),  # None on the surface
                 "target": self.world.nearest(self.settings["showing"], x, y, done)}

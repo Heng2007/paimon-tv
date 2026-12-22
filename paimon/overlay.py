@@ -8,6 +8,7 @@ It is an ordinary Windows window that sits above the game. It never opens,
 reads, or injects into the game process.
 """
 import functools
+import json
 import threading
 import time
 
@@ -56,7 +57,8 @@ class Overlay:
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
-            self.set_refresh, self.show_on_map, self.view)
+            self.set_refresh, self.show_on_map, self.view,
+            self.switch_account, self.add_account, self.remove_account)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -113,7 +115,13 @@ class Overlay:
             document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
             document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
             document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
-            showRefresh({self.settings["refresh"]});""")
+            showRefresh({self.settings["refresh"]});
+            showAccount({json.dumps(self.account_summary())});""")
+
+    def account_summary(self):
+        accounts, number = self.settings["accounts"], self.settings["account"]
+        return {"name": accounts[number]["name"], "number": number, "count": len(accounts), "full": len(accounts) >= config.MAX_ACCOUNTS,
+                "found": len(config.found(self.settings))}
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -236,6 +244,35 @@ class Overlay:
         result = self.guide.mark_found(number, is_found)
         config.save_settings(self.settings)
         return result
+
+    # -- accounts: each game account has its own "got it" list --
+    @one_at_a_time
+    def switch_account(self, step):
+        count = len(self.settings["accounts"])
+        self.use_account((self.settings["account"] + step) % count)
+
+    @one_at_a_time
+    def add_account(self):
+        if len(self.settings["accounts"]) >= config.MAX_ACCOUNTS:
+            return
+        taken = {account["name"] for account in self.settings["accounts"]}
+        name = next(f"Account {n}" for n in range(1, len(taken) + 2) if f"Account {n}" not in taken)
+        self.settings["accounts"].append({"name": name, "found": []})
+        self.use_account(len(self.settings["accounts"]) - 1)
+
+    @one_at_a_time
+    def remove_account(self, number):
+        """The page asks twice. The last account stays, so there is always one."""
+        accounts = self.settings["accounts"]
+        if len(accounts) > 1 and number == self.settings["account"]:
+            del accounts[number]
+            self.use_account(min(number, len(accounts) - 1))
+
+    def use_account(self, number):
+        self.settings["account"] = number
+        self.guide.switch_account()
+        config.save_settings(self.settings)
+        self.update_page()
 
     def close(self):
         self.window.destroy()

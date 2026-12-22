@@ -24,18 +24,34 @@ MIN_SIZE = (240, 135)
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
 REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
-# darkness: of the glass in %. found: ids of the oculi, chests, ... already taken.
-# showing: what the round map points to, see markers.py.
+# darkness: of the glass in %. showing: what the round map points to, see markers.py.
 # refresh: seconds between automatic refreshes of the round map.
-DEFAULTS = {"darkness": 90, "rect": None, "found": [], "refresh": 2, "showing": "oculi"}
+# accounts: one per game account, each with the ids of the oculi, chests, ... it has
+# taken. account: which one is in use. Names are numbers, since the overlay can't type.
+DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi",
+            "accounts": [{"name": "Account 1", "found": []}], "account": 0}
+MAX_ACCOUNTS = 10
 
 
 def load_settings():
     try:
-        saved = copy.deepcopy(DEFAULTS) | json.loads(SETTINGS.read_text("utf-8"))
-        return {name: saved[name] for name in DEFAULTS}
+        saved = json.loads(SETTINGS.read_text("utf-8"))
     except (OSError, ValueError):
-        return copy.deepcopy(DEFAULTS)
+        saved = {}
+    if "found" in saved and "accounts" not in saved:  # before accounts, one list per PC
+        saved["accounts"] = [{"name": "Account 1", "found": saved["found"]}]
+    settings = copy.deepcopy(DEFAULTS) | saved
+    settings = {name: settings[name] for name in DEFAULTS}
+    if not settings["accounts"]:
+        settings["accounts"] = copy.deepcopy(DEFAULTS["accounts"])
+    if not 0 <= settings["account"] < len(settings["accounts"]):
+        settings["account"] = 0
+    return settings
+
+
+def found(settings):
+    """The ids taken on the account in use."""
+    return settings["accounts"][settings["account"]]["found"]
 
 
 def save_settings(settings):

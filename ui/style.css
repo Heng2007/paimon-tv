@@ -80,6 +80,7 @@ body {
   gap: 8px;
 }
 
+#account-setting,
 #refresh-setting {
   display: flex;
   flex-wrap: wrap;
@@ -88,12 +89,30 @@ body {
   margin-top: 16px;
 }
 
+#account-setting span,
 #refresh-setting span {
   margin-right: 6px;
 }
 
+#menu #account-setting button,
 #menu #refresh-setting button {
   padding: 6px 12px;
+}
+
+#account-setting button {
+  font-family: var(--icons);
+}
+
+#menu #account-setting #account-name {
+  min-width: 150px;
+  margin: 0;
+  text-align: center;
+}
+
+#menu #remove-account.asking {
+  border-color: #e87b6e;
+  background: rgb(232 123 110 / 30%);
+  font-family: inherit;
 }
 
 #menu button[aria-pressed="true"] {
