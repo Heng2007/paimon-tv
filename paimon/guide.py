@@ -8,7 +8,7 @@ import numpy as np
 from . import config, win32
 from .bigmap import BigMap
 from .locate import Locator, minimap_area
-from .markers import KINDS, ONCE, PICKABLE
+from .markers import KINDS, OCULI, ONCE, PICKABLE
 from .worldmap import WorldMap
 
 FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
@@ -21,6 +21,9 @@ UNKNOWN = "unknown"  # where the player is
 class Guide:
     def __init__(self, settings):
         self.settings = settings
+        kind = settings["showing"]
+        if kind in PICKABLE and kind not in settings["only"]:  # saved before picking one was possible
+            settings["showing"] = OCULI
         self.world = WorldMap()
         self.locator = Locator(self.world)
         self.big_map = BigMap(self.world, self.locator)
@@ -103,22 +106,17 @@ class Guide:
         return {"regions": regions, "labels": labels, "only": self.settings["only"].get(kind)}
 
     def choose(self, kind, label=None):
-        """What to point to from now on, see markers.py. label: only this one, or None for any."""
-        if kind not in KINDS:
+        """What to point to from now on, see markers.py. label: which one, for PICKABLE kinds."""
+        if kind not in KINDS or (kind in PICKABLE) != (label is not None):
             return
         self.settings["showing"] = kind
-        if kind in PICKABLE:
-            self.settings["only"].pop(kind, None)
-            if label is not None:
-                self.settings["only"][kind] = label
+        if label is not None:
+            self.settings["only"][kind] = label
 
     def chosen(self):
-        """The kind, the label picked or None, and the ids to leave out."""
+        """The kind, the label picked (None for kinds without picking), and the ids to leave out."""
         kind = self.settings["showing"]
-        only = self.settings["only"].get(kind)
-        if only is not None and not any(place[1] == only for place in self.world.info["markers"][kind]):
-            only = None  # the map no longer has it
-        return kind, only, self.skipped.union(config.found(self.settings))
+        return kind, self.settings["only"].get(kind), self.skipped.union(config.found(self.settings))
 
     def places(self):
         """Every spot of what was picked, for when the user zooms."""

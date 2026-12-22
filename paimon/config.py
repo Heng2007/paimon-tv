@@ -28,8 +28,7 @@ MIN_SIZE = (240, 135)
 MAP_CIRCLE = (165, 390, 230)
 REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
 # darkness: of the glass in %. showing: what the round map points to, see markers.py.
-# only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis; not
-# there means any.
+# only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
 # taken. account: which one is in use. Names are numbers, since the overlay can't type;

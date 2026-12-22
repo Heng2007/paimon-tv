@@ -4,7 +4,6 @@ const pickerTitle = document.getElementById('picker-title');
 const pickerMessage = document.getElementById('picker-message');
 const regionTabs = document.getElementById('regions');
 const picks = document.getElementById('picks');
-const pickAny = document.getElementById('pick-any');
 const icons = {};            // label id -> promise of an image address
 let picking = null;          // the kind on the page
 let offered = null;          // what the app sent for it
@@ -57,11 +56,9 @@ function pick(label) {
 function showPicks() {
   if (!picking) return;
   pickerTitle.textContent = t(picking);
-  pickAny.hidden = !offered;
   regionTabs.replaceChildren();
   picks.replaceChildren();
   if (!offered) return;
-  pickAny.setAttribute('aria-pressed', offered.only == null);
   for (const { id, names } of offered.regions) {
     const tab = document.createElement('button');
     tab.textContent = names[language];
@@ -91,4 +88,3 @@ function iconAddress(label) {
 languageListeners.push(() => { sayInPicker(...pickerSaying); showPicks(); });
 document.getElementById('close-picker').onclick = closePicker;
 document.getElementById('open-settings').addEventListener('click', () => { picking = null; });
-pickAny.onclick = () => pick(null);

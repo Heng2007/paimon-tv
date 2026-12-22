@@ -248,7 +248,7 @@ class Overlay:
 
     @one_at_a_time
     def show_on_map(self, kind, label=None):
-        """label: only this one of the kind, such as Cor Lapis; None for any."""
+        """label: which one, for kinds where one is picked, such as Cor Lapis."""
         self.guide.choose(kind, label)
         config.save_settings(self.settings)
         self.open_map()

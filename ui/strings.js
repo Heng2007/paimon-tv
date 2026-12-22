@@ -8,8 +8,6 @@ const STRINGS = {
   en: {
     oculi: 'Oculus', chests: 'Chests', waypoints: 'Waypoints', shrines: 'Shrines',
     puzzles: 'Puzzles', ores: 'Ores', specialties: 'Specialties',
-    any: 'Any',
-    anyHint: 'Show the nearest of any kind',
     loading: 'Loading…',
     account: 'Account',
     previousAccount: 'Previous account',
@@ -42,8 +40,6 @@ const STRINGS = {
   zh: {
     oculi: '神瞳', chests: '宝箱', waypoints: '传送点', shrines: '地灵龛',
     puzzles: '解谜', ores: '矿物', specialties: '区域特产',
-    any: '任意',
-    anyHint: '显示最近的任意一种',
     loading: '正在加载…',
     account: '账号',
     previousAccount: '上一个账号',

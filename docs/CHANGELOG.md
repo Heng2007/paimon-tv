@@ -5,6 +5,9 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 18:28 - No Any button (branch `second-language`)
+- Removed the Any choice from Specialties and Ores: you always pick one. If the app last showed the nearest of any, Alt+` shows oculi until you pick.
+
 ### 18:22 - Pick one specialty or ore (branch `second-language`)
 - Specialties and Ores open a page with a button for each one, with its icon and its name in your language. Specialties are grouped by region. Any shows the nearest of all, as before.
 - The round map shows the closest one. After zooming in or out it shows every spot of it; refresh and got it go back to only the closest.

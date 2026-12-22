@@ -181,7 +181,8 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 
 - Picking one (branch `second-language`): kinds in `PICKABLE` in `markers.py` open a page
   of the glass instead of the map. The user wants one at a time, the closest one first,
-  and every spot of it after zooming in or out (with Any: every spot of all of them).
+  and every spot of it after zooming in or out. There was an Any choice; the user had it
+  removed, so these kinds always need a pick.
   The pick is saved in `only`, by label id. A specialty's region is the one most of its
   spots are in (`area_id` in the point list); the labels' own region field is incomplete.
   Region tabs keep the page short, because the wheel also reaches the game. A small glass

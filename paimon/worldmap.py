@@ -277,7 +277,8 @@ class WorldMap:
                 for label in sorted({place[1] for place in self.info["markers"][kind]})]
 
     def places(self, kind, only, done):
-        """[id, label, x, y, layer] of each thing whose id is not in done. only: one label, or None."""
+        """[id, label, x, y, layer] of each thing whose id is not in done. only: one label, or None
+        for the kinds where nothing is picked."""
         return [place for place in self.info["markers"][kind]
                 if place[0] not in done and only in (None, place[1])]
 
