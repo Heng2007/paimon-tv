@@ -31,6 +31,14 @@
       <button data-seconds="2">2 s</button>
       <button data-seconds="5">5 s</button>
     </div>
+    <div id="video-setting">
+      <span>Video</span>
+      <button id="paste-video" title="Copy a video link first (YouTube, Bilibili, ...)">Paste &amp; play</button>
+      <button id="last-video" hidden>Play last</button>
+      <button id="close-video" hidden>Close video</button>
+      <span id="video-message"></span>
+    </div>
+    <p id="video-keys">Alt+Down play / pause · Alt+Left / Right 5 s · Alt+[ / ] volume · Alt+' fill the window</p>
   </main>
   <div id="window-buttons">
     <button id="minimize" title="Minimize">&#xE921;</button>
@@ -54,5 +62,6 @@
   <script src="window.js"></script>
   <script src="map.js"></script>
   <script src="accounts.js"></script>
+  <script src="video.js"></script>
 </body>
 </html>

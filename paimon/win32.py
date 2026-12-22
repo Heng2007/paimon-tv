@@ -1,6 +1,7 @@
 """The Windows calls the overlay needs. All ctypes code lives here."""
 import ctypes
 import struct
+import time
 from ctypes import wintypes
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -92,6 +93,12 @@ gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
 dwmapi.DwmEnableBlurBehindWindow.argtypes = [wintypes.HWND, ctypes.POINTER(DWM_BLURBEHIND)]
 kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
 kernel32.CreateMutexW.restype = wintypes.HANDLE
+user32.OpenClipboard.argtypes = [wintypes.HWND]
+user32.GetClipboardData.argtypes = [wintypes.UINT]
+user32.GetClipboardData.restype = wintypes.HANDLE
+kernel32.GlobalLock.argtypes = [wintypes.HANDLE]
+kernel32.GlobalLock.restype = ctypes.c_void_p
+kernel32.GlobalUnlock.argtypes = [wintypes.HANDLE]
 
 GWL_EXSTYLE = -20
 EX_LAYERED, EX_TRANSPARENT, EX_NOACTIVATE = 0x80000, 0x20, 0x08000000
@@ -110,6 +117,7 @@ MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
 SRCCOPY = 0x00CC0020
+CF_UNICODETEXT = 13
 
 VK = {
     "Left": 0x25, "Up": 0x26, "Right": 0x27, "Down": 0x28, "Home": 0x24,
@@ -130,6 +138,27 @@ def claim_single_instance(name):
 
 def message_box(text):
     user32.MessageBoxW(None, text, "Paimon TV", MB_ICONINFORMATION)
+
+
+def get_clipboard_text():
+    """The text on the clipboard, or "" if there is none (only reads it)."""
+    for _ in range(10):  # another app may have it open for a moment
+        if user32.OpenClipboard(None):
+            break
+        time.sleep(0.02)
+    else:
+        return ""
+    try:
+        handle = user32.GetClipboardData(CF_UNICODETEXT)
+        pointer = kernel32.GlobalLock(handle) if handle else None
+        if not pointer:
+            return ""
+        try:
+            return ctypes.wstring_at(pointer)
+        finally:
+            kernel32.GlobalUnlock(handle)
+    finally:
+        user32.CloseClipboard()
 
 
 # ---- Window ----
@@ -229,13 +258,17 @@ def screenshot(rect):
 
 
 # ---- Mouse catcher window (used by mouse.py) ----
-def create_catcher_window(proc):
-    """A window too faint to see that gets the mouse but never becomes active."""
+def create_catcher_window(proc, class_name):
+    """A window too faint to see that gets the mouse but never becomes active.
+
+    Each catcher needs its own class_name: a class keeps the proc it was first
+    registered with.
+    """
     module = kernel32.GetModuleHandleW(None)
     user32.RegisterClassW(ctypes.byref(WNDCLASS(
-        lpfnWndProc=proc, hInstance=module, lpszClassName="PaimonTVMouse")))
+        lpfnWndProc=proc, hInstance=module, lpszClassName=class_name)))
     hwnd = user32.CreateWindowExW(
-        EX_LAYERED | EX_NOACTIVATE | EX_TOPMOST | EX_TOOLWINDOW, "PaimonTVMouse", None,
+        EX_LAYERED | EX_NOACTIVATE | EX_TOPMOST | EX_TOOLWINDOW, class_name, None,
         WS_POPUP, 0, 0, 1, 1, None, None, module, None)
     user32.SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA)  # at 0 it would get no clicks
     return hwnd
