@@ -5,6 +5,15 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 17:40 - Chinese (branch `second-language`)
+- New Settings page on the glass: the gear button at the top opens it, the arrow goes back. Map refresh moved there.
+- Settings has a Language row: English or 中文 (Simplified Chinese). It switches at once, also while the round map is open, and is remembered.
+- The first time, the app picks Chinese if Windows is in Chinese, otherwise English.
+- Everything is translated: buttons, tooltips, map messages, account names (账号 1) and the app's message boxes. Game terms use the official Chinese names (神瞳, 宝箱, 地灵龛 ...).
+- The round map shows the name of what the pin points to (for example 岩神瞳 or Geoculus) while the mouse is on it.
+- The names in Chinese download once more after this update (a few seconds; the map pictures are kept).
+- Fixed: a click in the moment the map opened could minimize or close the overlay, and the glass then came back the size of the map.
+
 ### 17:10 - One list per game account
 - The glass has an Account row: switch with the arrows, add with +, remove with the bin (click it twice, a second apart).
 - Each account has its own "got it" list, so several game accounts can share one PC. The list from before becomes Account 1.

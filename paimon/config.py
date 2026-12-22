@@ -2,7 +2,10 @@
 import copy
 import json
 import os
+import re
 from pathlib import Path
+
+from . import strings, win32
 
 ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "ui" / "index.html"
@@ -27,9 +30,11 @@ REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
 # darkness: of the glass in %. showing: what the round map points to, see markers.py.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
-# taken. account: which one is in use. Names are numbers, since the overlay can't type.
+# taken. account: which one is in use. Names are numbers, since the overlay can't type;
+# they are saved as "Account 2" and so on, and the page shows them in its language.
+# language: "en" or "zh", see strings.py. None until chosen: then it follows Windows.
 DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi",
-            "accounts": [{"name": "Account 1", "found": []}], "account": 0}
+            "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None}
 MAX_ACCOUNTS = 10
 
 
@@ -46,7 +51,15 @@ def load_settings():
         settings["accounts"] = copy.deepcopy(DEFAULTS["accounts"])
     if not 0 <= settings["account"] < len(settings["accounts"]):
         settings["account"] = 0
+    if settings["language"] not in strings.LANGUAGES:  # first run
+        settings["language"] = "zh" if win32.windows_is_chinese() else "en"
     return settings
+
+
+def account_number(settings, index):
+    """The number in an account's name, which the page shows in its own language."""
+    digits = re.search(r"\d+", settings["accounts"][index]["name"])
+    return int(digits.group()) if digits else index + 1
 
 
 def found(settings):

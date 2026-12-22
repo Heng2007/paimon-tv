@@ -20,13 +20,13 @@ from . import config, markers
 
 FOLDER = config.DATA / "map"
 API = "https://sg-public-api-static.hoyolab.com/common/map_user/ys_obc"
-QUERY = "?map_id=2&app_sn=ys_obc&lang=en-us"
+QUERY = "?map_id=2&app_sn=ys_obc&lang="
 TILES = "https://act-webstatic.hoyoverse.com/map_manage/map/2"
 TILE = 256
 # Map level: how many map units one pixel covers. Level 3 is made from level 2.
 UNITS_PER_PIXEL = {1: 2, 2: 4, 3: 8}
 EMPTY_TILE = 100  # the server sends a tiny file where there is no map
-FORMAT = 3  # of info.json; raise it when download() saves something new
+FORMAT = 4  # of info.json; raise it when download() saves something new
 SURFACE = 0  # layer id
 DARK = 0.25  # on another layer, the game shows the surface this dark around it
 
@@ -45,8 +45,8 @@ def fetch(url):
             time.sleep(1)
 
 
-def fetch_api(name):
-    reply = json.loads(fetch(f"{API}/{name}{QUERY}"))
+def fetch_api(name, language="en-us"):
+    reply = json.loads(fetch(f"{API}/{name}{QUERY}{language}"))
     if reply["retcode"] != 0:
         raise OSError(f"The map server answered: {reply['message']}")
     return reply["data"]
@@ -154,7 +154,8 @@ class WorldMap:
         return info
 
     def download_markers(self, folder, layer_of):
-        """{"markers": kind -> [id, label, x, y, layer], "names": label -> name}"""
+        """{"markers": kind -> [id, label, x, y, layer], "names": label -> name,
+        "names_zh": label -> name in Chinese}"""
         kinds = {label: kind for kind, labels in markers.LABELS.items() for label in labels}
         for category in fetch_api("v1/map/label/tree")["tree"]:
             for kind, number in markers.CATEGORIES.items():
@@ -171,12 +172,20 @@ class WorldMap:
             list(pool.map(get_icon, labels))
         places = {kind: [] for kind in markers.KINDS}
         names = {str(label["id"]): label["name"] for label in labels}
+        # Only the names again, in Chinese: the label tree has them all.
+        chinese = {}
+        tree = fetch_api("v1/map/label/tree", "zh-cn")["tree"]
+        while tree:
+            label = tree.pop()
+            chinese[str(label["id"])] = label["name"]
+            tree += label.get("children") or []
+        names_zh = {number: chinese.get(number) or name for number, name in names.items()}
         for p in points["point_list"]:
             if str(p["label_id"]) in names:
                 places[kinds[p["label_id"]]].append(
                     [p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1),
                      layer_of.get(p["id"], SURFACE)])
-        return {"markers": places, "names": names}
+        return {"markers": places, "names": names, "names_zh": names_zh}
 
     def path(self, name):
         return FOLDER / self.info["version"] / name
@@ -246,5 +255,6 @@ class WorldMap:
         if not left:
             return None
         number, label, px, py, layer = min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2)
-        return {"id": number, "label": label, "name": self.info["names"][str(label)], "x": px, "y": py,
-                "layer": self.layers.get(layer)}
+        name = self.info["names"][str(label)]
+        return {"id": number, "label": label, "name": name, "x": px, "y": py, "layer": self.layers.get(layer),
+                "names": {"en": name, "zh": self.info.get("names_zh", {}).get(str(label), name)}}

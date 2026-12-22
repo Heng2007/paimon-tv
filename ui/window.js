@@ -45,3 +45,8 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 document.getElementById('minimize').onclick = () => pywebview.api.minimize();
 document.getElementById('maximize').onclick = () => pywebview.api.toggle_maximized();
 document.getElementById('close').onclick = () => pywebview.api.close();
+
+// Settings: a second page of the glass, for things changed now and then.
+const toggleSettings = () => root.classList.toggle('show-settings');
+document.getElementById('open-settings').onclick = toggleSettings;
+document.getElementById('close-settings').onclick = () => root.classList.remove('show-settings');

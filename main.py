@@ -4,7 +4,7 @@ import functools
 import bottle
 import webview
 
-from paimon import config, win32
+from paimon import config, strings, win32
 from paimon.overlay import Overlay
 
 # pywebview serves ui/ from here. It means to turn off caching but does not manage
@@ -16,8 +16,8 @@ bottle.static_file = functools.partial(bottle.static_file, headers={"Cache-Contr
 
 def main():
     if not win32.claim_single_instance("VideoOverlaySingleInstance"):
-        win32.message_box(
-            f"Paimon TV is already running.\nPress Alt+{config.KEYS['hide']} if it is hidden.")
+        language = config.load_settings()["language"]
+        win32.message_box(strings.text(language, "running", key=config.KEYS["hide"]))
         return
     Overlay()
     webview.start(private_mode=False, storage_path=str(config.DATA / "browser"), http_port=PORT)

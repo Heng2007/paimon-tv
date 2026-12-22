@@ -22,6 +22,31 @@ Last updated: 2026-12-22.
 6. Never let the overlay become the active window (no `SetForegroundWindow`, no
    clickable web page). The game minimizes itself when it loses focus.
 
+## Branch `second-language`
+
+This branch adds Simplified Chinese next to English (the user: many players are
+Chinese). It is not merged into `main`; the user decides when. Until then, commit
+work for it on `second-language` only. What it adds:
+
+- A Settings page on the glass (gear button next to minimize; arrow back). It has
+  Language (English / 中文) and Map refresh, which moved there from the glass.
+- `settings.json` key `language`: `"en"` or `"zh"`. Until it is saved, the app uses
+  Chinese if Windows' own language is Chinese (`win32.windows_is_chinese`).
+- All text lives in two files: `ui/strings.js` for the page and `paimon/strings.py`
+  for Python's message boxes. In the page, `data-text="key"` sets an element's text
+  and `data-title="key"` its tooltip; code calls `t('key', ...)`. Anything that
+  shows text after a switch adds a function to `languageListeners`. When merging
+  another branch (such as `video-player`), put its new text into those files.
+- Errors from Python to the page are names (`"unknown"`, `"downloadFailed"`), not
+  sentences; the page has them in words. Keep it that way, so a switch changes them.
+- Account names stay saved as "Account 2" (so `main` can still read the file); the
+  page shows the number in its language (`label` from `config.account_number`).
+- Marker names: `worldmap.py` also takes the Chinese names from the label tree
+  (`lang=zh-cn`), saved as `names_zh` in `info.json` (`FORMAT` 4). The round map shows
+  the name while the mouse is on it. Official terms: Shrine of Depths is 地灵龛,
+  oculus 神瞳, waypoint 传送锚点; use the map's own names, do not guess.
+- Font: Microsoft YaHei UI for Chinese, Segoe UI for English (`--text-font`).
+
 ## Goal
 
 A neat, organized Windows overlay on top of Genshin Impact that shows useful
@@ -34,8 +59,9 @@ commit `d3b694d`.
 The overlay has two views:
 
 - **Glass menu**: dark glass with window buttons, one button for each kind of thing to
-  find, the account in use, and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
-  these). The user tried clear glass and chose dark. New options go here as buttons.
+  find, and the account in use. On the `second-language` branch, a gear opens Settings
+  with the language and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
+  these); on `main` the refresh row is on the glass itself. The user tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
   other thing chosen, as the user asked. It finds the player when opened or refreshed, then again as
@@ -71,7 +97,9 @@ checklist, resin timer, character builds.
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
+| `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
 | `ui/` | The page shown in the overlay (HTML and CSS). |
+| `ui/strings.js` | All the page's text in English and Chinese (branch `second-language`). |
 
 - Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
   player position. Versions are pinned in `Paimon TV.bat`.
@@ -144,6 +172,9 @@ checklist, resin timer, character builds.
   `@one_at_a_time`; without it, opening the map twice at once lost the glass's size.
 - Measured cost of the refresh, share of one processor core: 0.5 s 22%, 1 s 11%,
   2 s 5%, 5 s 3%. This is the Python process only, with the minimap changing every time.
+- Only the glass has minimize and close, but for a moment after the window turns
+  round the page still shows the glass. So `minimize` and `close` do nothing while
+  the map is open; a stress test hit both and the glass came back map-sized.
 - While locked, the overlay cannot be clicked, so anything needed during play
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.

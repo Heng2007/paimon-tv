@@ -14,7 +14,8 @@ from .worldmap import WorldMap
 FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
 SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
 
-UNKNOWN = "Can't tell where you are. Open the game's map (M) for a moment."
+# Errors are sent by name; ui/strings.js has them in words.
+UNKNOWN = "unknown"  # where the player is
 
 
 class Guide:
@@ -36,7 +37,7 @@ class Guide:
             self.big_map.keypoints()  # slow the first time, so not while the user waits on the big map
         except Exception as error:  # shown to the user instead
             print("map download failed:", repr(error))
-            return {"error": "Could not download the map. Check your internet, then press refresh."}
+            return {"error": "downloadFailed"}
         return {"origin": self.world.info["origin"]}
 
     def map_file(self, name):

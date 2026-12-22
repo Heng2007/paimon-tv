@@ -14,7 +14,16 @@ body {
   user-select: none;
   background: rgb(22 24 29 / var(--darkness));
   color: #e8e8ea;
-  font: 14px "Segoe UI", sans-serif;
+  font: 14px var(--text-font);
+}
+
+/* Chinese needs a font that has it; Segoe UI is kept for the Latin letters. */
+:root {
+  --text-font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+
+:root:lang(zh) {
+  --text-font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
 }
 
 /* Only while unlocked: locked, they could not be clicked anyway. */
@@ -43,6 +52,10 @@ body {
 
 #window-buttons button:hover {
   background: rgb(255 255 255 / 25%);
+}
+
+#window-buttons #open-settings {
+  font-size: 13px; /* the gear is small at 10px */
 }
 
 #window-buttons #close:hover {
@@ -80,8 +93,7 @@ body {
   gap: 8px;
 }
 
-#account-setting,
-#refresh-setting {
+.setting {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -89,18 +101,43 @@ body {
   margin-top: 16px;
 }
 
-#account-setting span,
-#refresh-setting span {
+.setting > span:first-child {
+  min-width: 70px;
   margin-right: 6px;
 }
 
-#menu #account-setting button,
-#menu #refresh-setting button {
+#menu .setting button {
   padding: 6px 12px;
 }
 
-#account-setting button {
+#menu button.icon {
   font-family: var(--icons);
+}
+
+/* ---- Settings: the glass's second page ---- */
+#settings,
+.show-settings #home {
+  display: none;
+}
+
+.show-settings #settings {
+  display: block;
+}
+
+#settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#settings h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.show-settings #open-settings {
+  background: rgb(227 194 122 / 35%);
 }
 
 #menu #account-setting #account-name {
@@ -112,7 +149,7 @@ body {
 #menu #remove-account.asking {
   border-color: #e87b6e;
   background: rgb(232 123 110 / 30%);
-  font-family: inherit;
+  font-family: var(--text-font);
 }
 
 #menu button[aria-pressed="true"] {
@@ -175,6 +212,28 @@ body {
 
 #map-message:empty {
   display: none;
+}
+
+/* The name of what the pin shows, with the buttons while the mouse is on the map. */
+#map-name {
+  display: none;
+  position: absolute;
+  bottom: 42px;
+  left: 50%;
+  max-width: 60%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 65%);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#map:hover #map-name:not(:empty) {
+  display: block;
 }
 
 #map-tools,

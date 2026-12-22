@@ -14,7 +14,7 @@ import time
 
 import webview
 
-from . import config, hotkeys, win32
+from . import config, hotkeys, strings, win32
 from .guide import Guide
 from .mouse import MouseCatcher
 
@@ -58,7 +58,7 @@ class Overlay:
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
             self.set_refresh, self.show_on_map, self.view,
-            self.switch_account, self.add_account, self.remove_account)
+            self.switch_account, self.add_account, self.remove_account, self.set_language)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -71,7 +71,7 @@ class Overlay:
         win32.make_untouchable(self.hwnd)
         self.mouse = MouseCatcher(self.window.native.browser.webview, win32.get_scale(self.hwnd))
         self.refresh()
-        hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey)
+        hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey, self.settings["language"])
         threading.Thread(target=self.stay_on_top, daemon=True).start()
 
     def clear_background(self):
@@ -115,12 +115,13 @@ class Overlay:
             document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
             document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
             document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
+            showLanguage({json.dumps(self.settings["language"])});
             showRefresh({self.settings["refresh"]});
             showAccount({json.dumps(self.account_summary())});""")
 
     def account_summary(self):
         accounts, number = self.settings["accounts"], self.settings["account"]
-        return {"name": accounts[number]["name"], "number": number, "count": len(accounts), "full": len(accounts) >= config.MAX_ACCOUNTS,
+        return {"label": config.account_number(self.settings, number), "number": number, "count": len(accounts), "full": len(accounts) >= config.MAX_ACCOUNTS,
                 "found": len(config.found(self.settings))}
 
     def stay_on_top(self):
@@ -160,6 +161,11 @@ class Overlay:
 
     @one_at_a_time
     def minimize(self):
+        # Only the glass has this button. For a moment after the window turns round,
+        # the page still shows the glass, and a click there could find it. Minimized
+        # then, the glass came back the size of the map.
+        if self.menu_rect:
+            return
         win32.minimize(self.hwnd)
         self.refresh()
 
@@ -204,6 +210,8 @@ class Overlay:
         if not rect:
             return
         self.locked = False
+        if win32.is_minimized(self.hwnd):  # it would come back the size of the map
+            win32.show(self.hwnd, True)
         win32.set_rect(self.hwnd, rect)
         self.window.evaluate_js("showMenu()")
         self.refresh()
@@ -227,6 +235,14 @@ class Overlay:
     def set_refresh(self, seconds):
         if seconds in config.REFRESH_CHOICES:
             self.settings["refresh"] = seconds
+            config.save_settings(self.settings)
+            self.update_page()
+
+    @one_at_a_time
+    def set_language(self, language):
+        """Changes the page at once, also with the map open."""
+        if language in strings.LANGUAGES:
+            self.settings["language"] = language
             config.save_settings(self.settings)
             self.update_page()
 
@@ -275,7 +291,8 @@ class Overlay:
         self.update_page()
 
     def close(self):
-        self.window.destroy()
+        if not self.menu_rect:  # see minimize()
+            self.window.destroy()
 
     # -- hotkey actions --
     @one_at_a_time

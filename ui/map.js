@@ -12,6 +12,7 @@ const map = document.getElementById('map');
 const canvas = document.getElementById('map-view');
 const message = document.getElementById('map-message');
 const undo = document.getElementById('undo');
+const targetName = document.getElementById('map-name');
 const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
@@ -21,6 +22,19 @@ let following = true;   // keep the player in the middle, until the user moves t
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
 let misses = 0;         // automatic refreshes in a row that did not find the player
+let saying = [''];      // the message shown: a key of strings.js and its values
+
+// Messages are kept as keys, so that they change with the language.
+function say(key, ...values) {
+  saying = [key || '', ...values];
+  message.textContent = key ? t(key, ...values) : '';
+}
+
+function showTargetName() {
+  targetName.textContent = target ? target.names?.[language] || target.name : '';
+}
+
+languageListeners.push(() => { say(...saying); showTargetName(); });
 
 // size: diameter in real screen pixels.
 function showMap(size) {
@@ -34,27 +48,27 @@ function showMenu() {
 }
 
 function showProgress(percent) {
-  message.textContent = `Downloading the map: ${percent}%`;
+  say('downloading', percent);
 }
 
 async function refresh() {
   if (busy) return;
   busy = following = true;
-  message.textContent = 'Finding you…';
+  say('finding');
   try {
     if (!origin) {
       const ready = await pywebview.api.prepare_map();
-      if (ready.error) return void (message.textContent = ready.error);
+      if (ready.error) return void say(ready.error);
       origin = ready.origin;
-      message.textContent = 'Finding you…';
+      say('finding');
     }
     if (player) { // something else may have been chosen
       show(await pywebview.api.view());
-      message.textContent = 'Finding you…';
+      say('finding');
     }
     show(await pywebview.api.locate(false));
   } catch (error) {
-    message.textContent = 'Something went wrong. Press refresh to try again.';
+    say('wentWrong');
     console.error(error);
   } finally {
     busy = false;
@@ -72,7 +86,7 @@ async function refreshQuietly() {
     else if (player) {
       lost = true;
       // Not at once, as opening a menu for a moment is no reason to say anything.
-      if (++misses >= 3) message.textContent = result.error;
+      if (++misses >= 3) say(result.error);
       draw();
     }
   } finally {
@@ -94,19 +108,24 @@ function showRefresh(seconds) {
   }
 }
 
+languageListeners.push(() => {
+  for (const choice of choices) choice.textContent = t('seconds', choice.dataset.seconds);
+});
+
 for (const choice of choices) {
   choice.onclick = () => pywebview.api.set_refresh(Number(choice.dataset.seconds));
 }
 
 function show(result) {
-  message.textContent = result.error || '';
+  say(result.error);
   lost = !!result.error;
   misses = 0;
   if (!result.error) {
     ({ player, layer, target } = result);
-    if (!target) message.textContent = 'Nothing left to find here!';
+    if (!target) say('nothingLeft');
     if (following) center();
   }
+  showTargetName();
   undo.hidden = !lastFound;
   draw();
 }

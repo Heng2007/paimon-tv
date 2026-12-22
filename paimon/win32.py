@@ -53,6 +53,7 @@ user32.MonitorFromWindow.restype = wintypes.HANDLE
 user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
 user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
 user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+kernel32.GetUserDefaultUILanguage.restype = wintypes.WORD
 user32.MessageBoxW.argtypes = [wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR, wintypes.UINT]
 user32.RegisterClassW.argtypes = [ctypes.POINTER(WNDCLASS)]
 user32.CreateWindowExW.argtypes = [
@@ -109,6 +110,7 @@ MONITOR_DEFAULTTONEAREST = 2
 MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
+LANG_CHINESE = 0x04  # primary language id
 SRCCOPY = 0x00CC0020
 
 VK = {
@@ -130,6 +132,11 @@ def claim_single_instance(name):
 
 def message_box(text):
     user32.MessageBoxW(None, text, "Paimon TV", MB_ICONINFORMATION)
+
+
+def windows_is_chinese():
+    """Whether Windows shows its menus in Chinese (any kind)."""
+    return kernel32.GetUserDefaultUILanguage() & 0x3FF == LANG_CHINESE
 
 
 # ---- Window ----

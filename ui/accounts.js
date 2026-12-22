@@ -9,11 +9,20 @@ let account = null, asking = null, askedAt = 0; // asking: timer while "Remove?"
 function showAccount(summary) {
   if (account && account.number !== summary.number) lastFound = null; // undo was for the other list
   account = summary;
-  accountName.textContent = `${summary.name} · ${summary.found} found`;
+  showAccountName();
   removeAccount.hidden = summary.count < 2;
   addAccount.hidden = summary.full;
   stopAsking();
 }
+
+function showAccountName() {
+  if (account) accountName.textContent = t('accountLine', account.label, account.found);
+}
+
+languageListeners.push(() => {
+  showAccountName();
+  if (asking) removeAccount.textContent = t('removeAsk');
+});
 
 function stopAsking() {
   clearTimeout(asking);
@@ -30,7 +39,7 @@ addAccount.onclick = () => pywebview.api.add_account();
 removeAccount.onclick = () => {
   if (!asking) {
     removeAccount.classList.add('asking');
-    removeAccount.textContent = 'Remove?';
+    removeAccount.textContent = t('removeAsk');
     asking = setTimeout(stopAsking, 3000);
     askedAt = performance.now();
     return;

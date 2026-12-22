@@ -6,51 +6,69 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- Text comes from strings.js: data-text is the text, data-title the tooltip. -->
   <main id="menu">
-    <div id="kinds">
-      <button data-kind="oculi">Oculus</button>
-      <button data-kind="chests">Chests</button>
-      <button data-kind="waypoints">Waypoints</button>
-      <button data-kind="shrines">Shrines</button>
-      <button data-kind="puzzles">Puzzles</button>
-      <button data-kind="ores">Ores</button>
-      <button data-kind="specialties">Specialties</button>
+    <div id="home">
+      <div id="kinds">
+        <button data-kind="oculi" data-text="oculi">Oculus</button>
+        <button data-kind="chests" data-text="chests">Chests</button>
+        <button data-kind="waypoints" data-text="waypoints">Waypoints</button>
+        <button data-kind="shrines" data-text="shrines">Shrines</button>
+        <button data-kind="puzzles" data-text="puzzles">Puzzles</button>
+        <button data-kind="ores" data-text="ores">Ores</button>
+        <button data-kind="specialties" data-text="specialties">Specialties</button>
+      </div>
+      <div id="account-setting" class="setting">
+        <span data-text="account">Account</span>
+        <button id="previous-account" class="icon" data-title="previousAccount">&#xE76B;</button>
+        <span id="account-name"></span>
+        <button id="next-account" class="icon" data-title="nextAccount">&#xE76C;</button>
+        <button id="add-account" class="icon" data-title="addAccount">&#xE710;</button>
+        <button id="remove-account" class="icon" data-title="removeAccount">&#xE74D;</button>
+      </div>
     </div>
-    <div id="account-setting">
-      <span>Account</span>
-      <button id="previous-account" title="Previous account">&#xE76B;</button>
-      <span id="account-name"></span>
-      <button id="next-account" title="Next account">&#xE76C;</button>
-      <button id="add-account" title="Add an account">&#xE710;</button>
-      <button id="remove-account" title="Remove this account and its list">&#xE74D;</button>
-    </div>
-    <div id="refresh-setting">
-      <span>Map refresh</span>
-      <button data-seconds="0.5">0.5 s</button>
-      <button data-seconds="1">1 s</button>
-      <button data-seconds="2">2 s</button>
-      <button data-seconds="5">5 s</button>
+    <div id="settings">
+      <div id="settings-head">
+        <button id="close-settings" class="icon" data-title="back">&#xE72B;</button>
+        <h1 data-text="settings">Settings</h1>
+      </div>
+      <div id="language-setting" class="setting">
+        <span data-text="language">Language</span>
+        <!-- Each language in its own words, so anyone can find theirs. -->
+        <button data-language="en" lang="en">English</button>
+        <button data-language="zh" lang="zh-CN">中文</button>
+      </div>
+      <div id="refresh-setting" class="setting">
+        <span data-text="mapRefresh">Map refresh</span>
+        <button data-seconds="0.5">0.5 s</button>
+        <button data-seconds="1">1 s</button>
+        <button data-seconds="2">2 s</button>
+        <button data-seconds="5">5 s</button>
+      </div>
     </div>
   </main>
   <div id="window-buttons">
-    <button id="minimize" title="Minimize">&#xE921;</button>
-    <button id="maximize" title="Maximize / restore"></button>
-    <button id="close" title="Close">&#xE8BB;</button>
+    <button id="open-settings" data-title="settings">&#xE713;</button>
+    <button id="minimize" data-title="minimize">&#xE921;</button>
+    <button id="maximize" data-title="maximize"></button>
+    <button id="close" data-title="close">&#xE8BB;</button>
   </div>
   <div id="map" class="no-drag">
     <canvas id="map-view"></canvas>
     <div id="map-message"></div>
     <div id="map-tools">
-      <button id="refresh" title="Find me again">&#xE72C;</button>
-      <button id="found" title="Got it, show the next one">&#xE73E;</button>
-      <button id="undo" title="Undo: I don't have it yet">&#xE7A7;</button>
+      <button id="refresh" data-title="refresh">&#xE72C;</button>
+      <button id="found" data-title="found">&#xE73E;</button>
+      <button id="undo" data-title="undo">&#xE7A7;</button>
     </div>
+    <div id="map-name"></div>
     <div id="map-buttons">
-      <button id="zoom-out" title="Zoom out">&#xE738;</button>
-      <button id="back" title="Back">&#xE72B;</button>
-      <button id="zoom-in" title="Zoom in">&#xE710;</button>
+      <button id="zoom-out" data-title="zoomOut">&#xE738;</button>
+      <button id="back" data-title="back">&#xE72B;</button>
+      <button id="zoom-in" data-title="zoomIn">&#xE710;</button>
     </div>
   </div>
+  <script src="strings.js"></script>
   <script src="window.js"></script>
   <script src="map.js"></script>
   <script src="accounts.js"></script>
