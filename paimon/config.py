@@ -28,12 +28,14 @@ MIN_SIZE = (240, 135)
 MAP_CIRCLE = (165, 390, 230)
 REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
 # darkness: of the glass in %. showing: what the round map points to, see markers.py.
+# only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis; not
+# there means any.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
 # taken. account: which one is in use. Names are numbers, since the overlay can't type;
 # they are saved as "Account 2" and so on, and the page shows them in its language.
 # language: "en" or "zh", see strings.py. None until chosen: then it follows Windows.
-DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi",
+DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi", "only": {},
             "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None}
 MAX_ACCOUNTS = 10
 
@@ -51,6 +53,8 @@ def load_settings():
         settings["accounts"] = copy.deepcopy(DEFAULTS["accounts"])
     if not 0 <= settings["account"] < len(settings["accounts"]):
         settings["account"] = 0
+    if not isinstance(settings["only"], dict):
+        settings["only"] = {}
     if settings["language"] not in strings.LANGUAGES:  # first run
         settings["language"] = "zh" if win32.windows_is_chinese() else "en"
     return settings

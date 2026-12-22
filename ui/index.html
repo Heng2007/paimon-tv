@@ -15,8 +15,8 @@
         <button data-kind="waypoints" data-text="waypoints">Waypoints</button>
         <button data-kind="shrines" data-text="shrines">Shrines</button>
         <button data-kind="puzzles" data-text="puzzles">Puzzles</button>
-        <button data-kind="ores" data-text="ores">Ores</button>
-        <button data-kind="specialties" data-text="specialties">Specialties</button>
+        <button data-kind="ores" data-pick data-text="ores">Ores</button>
+        <button data-kind="specialties" data-pick data-text="specialties">Specialties</button>
       </div>
       <div id="account-setting" class="setting">
         <span data-text="account">Account</span>
@@ -27,8 +27,18 @@
         <button id="remove-account" class="icon" data-title="removeAccount">&#xE74D;</button>
       </div>
     </div>
+    <div id="picker">
+      <div class="page-head">
+        <button id="close-picker" class="icon" data-title="back">&#xE72B;</button>
+        <h1 id="picker-title"></h1>
+        <button id="pick-any" data-text="any" data-title="anyHint">Any</button>
+      </div>
+      <div id="picker-message"></div>
+      <div id="regions"></div>
+      <div id="picks"></div>
+    </div>
     <div id="settings">
-      <div id="settings-head">
+      <div class="page-head">
         <button id="close-settings" class="icon" data-title="back">&#xE72B;</button>
         <h1 data-text="settings">Settings</h1>
       </div>
@@ -71,6 +81,7 @@
   <script src="strings.js"></script>
   <script src="window.js"></script>
   <script src="map.js"></script>
+  <script src="picker.js"></script>
   <script src="accounts.js"></script>
 </body>
 </html>

@@ -21,3 +21,5 @@ CATEGORIES = {"specialties": 10}
 # which grow back or never go away, it only skips them until the app closes.
 ONCE = {OCULI, "chests", "shrines", "puzzles"}
 KINDS = [*LABELS, *CATEGORIES]
+# The player can pick one of these, such as Cor Lapis, and see all its spots after zooming.
+PICKABLE = {"ores", "specialties"}

@@ -4,6 +4,7 @@ Downloaded once and then used offline.
 They come from HoYoverse's public interactive map. A position is in that map's
 own units: x to the east and y to the south, from the map's origin.
 """
+import collections
 import functools
 import gzip
 import json
@@ -26,7 +27,7 @@ TILE = 256
 # Map level: how many map units one pixel covers. Level 3 is made from level 2.
 UNITS_PER_PIXEL = {1: 2, 2: 4, 3: 8}
 EMPTY_TILE = 100  # the server sends a tiny file where there is no map
-FORMAT = 4  # of info.json; raise it when download() saves something new
+FORMAT = 5  # of info.json; raise it when download() saves something new
 SURFACE = 0  # layer id
 DARK = 0.25  # on another layer, the game shows the surface this dark around it
 
@@ -155,7 +156,8 @@ class WorldMap:
 
     def download_markers(self, folder, layer_of):
         """{"markers": kind -> [id, label, x, y, layer], "names": label -> name,
-        "names_zh": label -> name in Chinese}"""
+        "names_zh": label -> name in Chinese,
+        "regions": [{"id", "names"}], "region_of": label -> id of the region with most of it}"""
         kinds = {label: kind for kind, labels in markers.LABELS.items() for label in labels}
         for category in fetch_api("v1/map/label/tree")["tree"]:
             for kind, number in markers.CATEGORIES.items():
@@ -180,12 +182,26 @@ class WorldMap:
             chinese[str(label["id"])] = label["name"]
             tree += label.get("children") or []
         names_zh = {number: chinese.get(number) or name for number, name in names.items()}
+        areas = collections.defaultdict(collections.Counter)
         for p in points["point_list"]:
             if str(p["label_id"]) in names:
+                areas[str(p["label_id"])][p.get("area_id")] += 1
                 places[kinds[p["label_id"]]].append(
                     [p["id"], p["label_id"], round(p["x_pos"], 1), round(p["y_pos"], 1),
                      layer_of.get(p["id"], SURFACE)])
-        return {"markers": places, "names": names, "names_zh": names_zh}
+        return {"markers": places, "names": names, "names_zh": names_zh,
+                "regions": self.download_regions(),
+                "region_of": {label: count.most_common(1)[0][0] for label, count in areas.items()}}
+
+    @staticmethod
+    def download_regions():
+        """Mondstadt, Liyue and so on, in the order the game added them."""
+        english, chinese = (fetch_api("v1/map/get_area_pageLabel", language)["list"]
+                            for language in ("en-us", "zh-cn"))
+        chinese = {region["id"]: region["name"] for region in chinese}
+        return [{"id": region["id"],
+                 "names": {"en": region["name"], "zh": chinese.get(region["id"], region["name"])}}
+                for region in sorted(english, key=lambda region: region["id"])]
 
     def path(self, name):
         return FOLDER / self.info["version"] / name
@@ -249,12 +265,28 @@ class WorldMap:
             out[y0:y1, x0:x1] = out[y0:y1, x0:x1] * (1 - alpha) + part[:, :, :3] * alpha
         return out.astype(np.uint8)
 
-    def nearest(self, kind, x, y, done):
-        """The closest thing of a kind whose id is not in done, or None."""
-        left = [place for place in self.info["markers"][kind] if place[0] not in done]
+    def names(self, label):
+        """The name of a label in each language."""
+        name = self.info["names"][str(label)]
+        return {"en": name, "zh": self.info.get("names_zh", {}).get(str(label), name)}
+
+    def labels(self, kind):
+        """What there is of a kind, such as all specialties, with region ids."""
+        regions = self.info.get("region_of", {})
+        return [{"id": label, "names": self.names(label), "region": regions.get(str(label))}
+                for label in sorted({place[1] for place in self.info["markers"][kind]})]
+
+    def places(self, kind, only, done):
+        """[id, label, x, y, layer] of each thing whose id is not in done. only: one label, or None."""
+        return [place for place in self.info["markers"][kind]
+                if place[0] not in done and only in (None, place[1])]
+
+    def nearest(self, kind, only, x, y, done):
+        """The closest of places(), or None."""
+        left = self.places(kind, only, done)
         if not left:
             return None
         number, label, px, py, layer = min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2)
-        name = self.info["names"][str(label)]
-        return {"id": number, "label": label, "name": name, "x": px, "y": py, "layer": self.layers.get(layer),
-                "names": {"en": name, "zh": self.info.get("names_zh", {}).get(str(label), name)}}
+        names = self.names(label)
+        return {"id": number, "label": label, "name": names["en"], "names": names,
+                "x": px, "y": py, "layer": self.layers.get(layer)}

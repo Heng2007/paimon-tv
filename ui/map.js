@@ -22,6 +22,8 @@ let following = true;   // keep the player in the middle, until the user moves t
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
 let misses = 0;         // automatic refreshes in a row that did not find the player
+let spots = null;       // every spot of what was picked, shown once the user zooms; null = not asked yet
+let showingAll = false; // the user zoomed
 let saying = [''];      // the message shown: a key of strings.js and its values
 
 // Messages are kept as keys, so that they change with the language.
@@ -48,12 +50,15 @@ function showMenu() {
 }
 
 function showProgress(percent) {
-  say('downloading', percent);
+  if (root.classList.contains('show-map')) say('downloading', percent);
+  else sayInPicker('downloading', percent);
 }
 
 async function refresh() {
   if (busy) return;
   busy = following = true;
+  showingAll = false;
+  spots = null; // something else may have been picked
   say('finding');
   try {
     if (!origin) {
@@ -141,7 +146,20 @@ async function markFound(number, isFound) {
   if (busy || !player || !number) return;
   lastFound = isFound ? number : null;
   following = true;
+  showingAll = false;
+  spots = null;
   show(await pywebview.api.mark_found(number, isFound));
+}
+
+// Zooming shows every spot of the specialty or ore, not just the closest.
+async function showAll() {
+  showingAll = true;
+  if (spots || !player) return;
+  const asked = spots = [];
+  const result = await pywebview.api.places();
+  if (spots !== asked) return; // something else was picked meanwhile
+  spots = result;
+  draw();
 }
 
 // ---- Drawing ----
@@ -196,8 +214,29 @@ function paint() {
     const [x0, y0] = toScreen(layer.rect[0], layer.rect[1]), [x1, y1] = toScreen(layer.rect[2], layer.rect[3]);
     if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
   }
+  if (showingAll && spots) paintSpots(pen, toScreen, width, height);
   if (target) paintTarget(pen, ...toScreen(target.x, target.y));
   paintPlayer(pen, ...toScreen(player.x, player.y));
+}
+
+// Smaller than the closest one's pin, and only dots from far away, where they crowd.
+function paintSpots(pen, toScreen, width, height) {
+  const size = Math.min(9, Math.max(3, view.zoom * 16));
+  pen.lineWidth = 1;
+  for (const [id, label, px, py, on] of spots) {
+    const [x, y] = toScreen(px, py);
+    if (id === target?.id || x < -size || y < -size || x > width + size || y > height + size) continue;
+    const icon = size >= 7 && image(`icon_${label}.png`);
+    pen.globalAlpha = on === (layer?.id || 0) ? 1 : 0.6; // fainter on another layer
+    pen.beginPath();
+    pen.arc(x, y, size, 0, 2 * Math.PI);
+    pen.fillStyle = icon ? '#2b3140e6' : '#e3c27a';
+    pen.fill();
+    pen.strokeStyle = icon ? '#ece5d8' : '#222';
+    pen.stroke();
+    if (icon) pen.drawImage(icon, x - size + 1, y - size + 1, 2 * size - 2, 2 * size - 2);
+  }
+  pen.globalAlpha = 1;
 }
 
 function paintTarget(pen, x, y) {
@@ -258,6 +297,7 @@ function paintPlayer(pen, x, y) {
 // ---- Mouse ----
 function zoomBy(factor, x = map.clientWidth / 2, y = map.clientHeight / 2) {
   following = false;
+  showAll();
   const zoom = clampZoom(view.zoom * factor);
   // Keep the spot under the mouse where it is.
   const shift = 1 / view.zoom - 1 / zoom;
@@ -298,7 +338,8 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 }
 
 for (const button of document.querySelectorAll('#kinds button')) {
-  button.onclick = () => pywebview.api.show_on_map(button.dataset.kind);
+  const kind = button.dataset.kind;
+  button.onclick = () => 'pick' in button.dataset ? openPicker(kind) : pywebview.api.show_on_map(kind);
 }
 document.getElementById('back').onclick = () => pywebview.api.close_map();
 document.getElementById('refresh').onclick = refresh;

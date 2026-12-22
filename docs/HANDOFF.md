@@ -70,8 +70,7 @@ The overlay has two views:
   that is the game's own feature, not ours. The user wants this to work with one
   hand on the keyboard.
 
-Ideas mentioned but not decided: choosing one specialty or ore, a daily
-checklist, resin timer, character builds.
+Ideas mentioned but not decided: a daily checklist, resin timer, character builds.
 
 | Hotkey | Action |
 |---|---|
@@ -99,6 +98,7 @@ checklist, resin timer, character builds.
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
 | `ui/` | The page shown in the overlay (HTML and CSS). |
+| `ui/picker.js` | The page for picking one specialty or ore. |
 | `ui/strings.js` | All the page's text in English and Chinese (branch `second-language`). |
 
 - Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
@@ -179,6 +179,14 @@ checklist, resin timer, character builds.
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.
 
+- Picking one (branch `second-language`): kinds in `PICKABLE` in `markers.py` open a page
+  of the glass instead of the map. The user wants one at a time, the closest one first,
+  and every spot of it after zooming in or out (with Any: every spot of all of them).
+  The pick is saved in `only`, by label id. A specialty's region is the one most of its
+  spots are in (`area_id` in the point list); the labels' own region field is incomplete.
+  Region tabs keep the page short, because the wheel also reaches the game. A small glass
+  gets a scroll bar to drag.
+
 ## Tested
 
 On an invisible desktop, with mouse messages posted to the catcher: all glass and map
@@ -196,6 +204,9 @@ line up with the map image.
 
 Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
 correct; 466 refreshes in a row were all right with no growth in memory or handles.
+
+Picking one specialty or ore: 38 checks in both languages, three runs of about 600 random
+actions, and 188 rounds of pick, zoom and close with no growth in memory or handles.
 
 ## Not tested yet
 

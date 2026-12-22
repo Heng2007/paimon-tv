@@ -114,26 +114,85 @@ body {
   font-family: var(--icons);
 }
 
-/* ---- Settings: the glass's second page ---- */
+/* ---- The glass's other pages: settings, and picking one specialty or ore ---- */
 #settings,
-.show-settings #home {
+#picker,
+.show-settings #home,
+.show-picker #home {
   display: none;
 }
 
-.show-settings #settings {
+.show-settings #settings,
+.show-picker #picker {
   display: block;
 }
 
-#settings-head {
+.page-head {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-#settings h1 {
+.page-head h1 {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
+}
+
+/* On a small glass this scrolls, with a bar to drag: the wheel also reaches the game. */
+.show-picker #menu {
+  box-sizing: border-box;
+  height: 100vh;
+  padding-top: 40px;
+  overflow-y: auto;
+}
+
+#menu::-webkit-scrollbar {
+  width: 12px;
+}
+
+#menu::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 40%) content-box;
+}
+
+#regions,
+#picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+#regions:empty,
+#picker-message:empty {
+  display: none;
+}
+
+#picker-message {
+  margin-top: 12px;
+}
+
+#menu #picker button {
+  padding: 5px 10px;
+}
+
+#menu #regions button {
+  border-color: transparent;
+  font-size: 13px;
+}
+
+#menu #picks button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 5px;
+}
+
+#picks img {
+  width: 24px;
+  height: 24px;
 }
 
 .show-settings #open-settings {
@@ -152,7 +211,8 @@ body {
   font-family: var(--text-font);
 }
 
-#menu button[aria-pressed="true"] {
+#menu button[aria-pressed="true"],
+#menu #regions button[aria-pressed="true"] {
   border-color: #e3c27a;
   background: rgb(227 194 122 / 25%);
 }

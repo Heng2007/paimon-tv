@@ -8,7 +8,7 @@ import numpy as np
 from . import config, win32
 from .bigmap import BigMap
 from .locate import Locator, minimap_area
-from .markers import KINDS, ONCE
+from .markers import KINDS, ONCE, PICKABLE
 from .worldmap import WorldMap
 
 FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
@@ -86,10 +86,44 @@ class Guide:
         """Skipped things are skipped by the player who skipped them."""
         self.skipped.clear()
 
-    def choose(self, kind):
-        """What to point to from now on, see markers.py."""
-        if kind in KINDS:
-            self.settings["showing"] = kind
+    def choices(self, kind, on_progress):
+        """What the player can pick of a kind: {"regions", "labels", "only"} or {"error": ...}."""
+        if kind not in PICKABLE:
+            return {"error": "wentWrong"}
+        try:
+            self.world.prepare(on_progress)
+        except Exception as error:  # shown to the user instead
+            print("map download failed:", repr(error))
+            return {"error": "downloadFailed"}
+        labels = self.world.labels(kind)
+        used = {label["region"] for label in labels}
+        # Ores are found all over, so regions would only be in the way.
+        regions = [] if kind == "ores" else [
+            region for region in self.world.info.get("regions", []) if region["id"] in used]
+        return {"regions": regions, "labels": labels, "only": self.settings["only"].get(kind)}
+
+    def choose(self, kind, label=None):
+        """What to point to from now on, see markers.py. label: only this one, or None for any."""
+        if kind not in KINDS:
+            return
+        self.settings["showing"] = kind
+        if kind in PICKABLE:
+            self.settings["only"].pop(kind, None)
+            if label is not None:
+                self.settings["only"][kind] = label
+
+    def chosen(self):
+        """The kind, the label picked or None, and the ids to leave out."""
+        kind = self.settings["showing"]
+        only = self.settings["only"].get(kind)
+        if only is not None and not any(place[1] == only for place in self.world.info["markers"][kind]):
+            only = None  # the map no longer has it
+        return kind, only, self.skipped.union(config.found(self.settings))
+
+    def places(self):
+        """Every spot of what was picked, for when the user zooms."""
+        kind, only, done = self.chosen()
+        return self.world.places(kind, only, done) if kind in PICKABLE else []
 
     def mark_found(self, number, is_found):
         if self.settings["showing"] in ONCE:
@@ -109,7 +143,7 @@ class Guide:
         if not self.player:
             return {"error": UNKNOWN}
         x, y, heading = (float(n) for n in self.player[:3])
-        done = self.skipped.union(config.found(self.settings))
+        kind, only, done = self.chosen()
         return {"player": {"x": x, "y": y, "heading": heading},
                 "layer": self.world.layers.get(self.player[3]),  # None on the surface
-                "target": self.world.nearest(self.settings["showing"], x, y, done)}
+                "target": self.world.nearest(kind, only, x, y, done)}

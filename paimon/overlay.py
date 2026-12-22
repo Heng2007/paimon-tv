@@ -57,7 +57,7 @@ class Overlay:
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
-            self.set_refresh, self.show_on_map, self.view,
+            self.set_refresh, self.show_on_map, self.view, self.choices, self.places,
             self.switch_account, self.add_account, self.remove_account, self.set_language)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
@@ -247,13 +247,22 @@ class Overlay:
             self.update_page()
 
     @one_at_a_time
-    def show_on_map(self, kind):
-        self.guide.choose(kind)
+    def show_on_map(self, kind, label=None):
+        """label: only this one of the kind, such as Cor Lapis; None for any."""
+        self.guide.choose(kind, label)
         config.save_settings(self.settings)
         self.open_map()
 
+    def choices(self, kind):
+        """May take long the first time, like prepare_map()."""
+        return self.guide.choices(
+            kind, lambda percent: self.window.evaluate_js(f"showProgress({percent})"))
+
     def view(self):
         return self.guide.view()
+
+    def places(self):
+        return self.guide.places()
 
     @one_at_a_time
     def mark_found(self, number, is_found):
