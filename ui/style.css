@@ -116,10 +116,69 @@ body {
   color: #e3c27a;
 }
 
+#menu button.icon,
+#open-video .icon {
+  font-family: var(--icons);
+}
+
+#menu #open-video {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ---- The video page of the glass, in place of the first page ---- */
+#video-page,
+.show-video #home {
+  display: none;
+}
+
+.show-video #video-page {
+  display: block;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#menu .page-head button {
+  padding: 6px 12px;
+}
+
 #video-keys {
-  margin: 10px 0 0;
-  color: rgb(232 232 234 / 70%);
-  font-size: 12px;
+  display: grid;
+  grid-template-columns: max-content auto;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 16px;
+}
+
+#video-keys div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Drawn like a key on the keyboard. */
+kbd {
+  box-sizing: border-box;
+  min-width: 24px;
+  padding: 1px 6px 2px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 12%);
+  font: 600 12px/16px "Segoe UI", sans-serif;
+  text-align: center;
 }
 
 #menu #remove-account.asking {

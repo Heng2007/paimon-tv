@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 20:18 - Video has its own page (branch video-player)
+- The first page of the glass only has one Video button now, so it is less crowded. Paste & play, Play last, Close video and the keys are on the page it opens.
+- The keys are drawn as little keyboard keys instead of written as text.
+
 ### 17:50 - Video player (branch video-player)
 - Copy a video link, then press Paste & play on the glass: the video plays in its own window on top of the game, so one screen is enough.
 - YouTube, Bilibili and any page with a video. The site's own buttons work with the mouse (hold Alt in the game).

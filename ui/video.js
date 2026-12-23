@@ -1,4 +1,4 @@
-// The video row on the glass. The overlay can't take typing, so the link comes
+// The video page of the glass. The overlay can't take typing, so the link comes
 // from the clipboard. The video plays in its own window, see paimon/video.py.
 const pasteVideo = document.getElementById('paste-video');
 const lastVideo = document.getElementById('last-video');
@@ -17,6 +17,8 @@ function openVideo(how) {
   how();
 }
 
+document.getElementById('open-video').onclick = () => root.classList.add('show-video');
+document.getElementById('close-video-page').onclick = () => root.classList.remove('show-video');
 pasteVideo.onclick = () => openVideo(() => pywebview.api.paste_video());
 lastVideo.onclick = () => openVideo(() => pywebview.api.play_last_video());
 closeVideo.onclick = () => pywebview.api.close_video();

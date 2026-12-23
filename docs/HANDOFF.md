@@ -39,7 +39,12 @@ Not merged yet; the user decides.
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
 
-- A Video row on the glass: **Paste & play** opens the link on the clipboard (copy it
+- A Video button on the glass opens the glass's video page (`#video-page`, class
+  `show-video` on the root), since the user found the first page too crowded. It shows
+  the hotkeys as drawn keys (`<kbd>`); the user prefers symbols to text there. If you
+  change a video key in `config.py`, change it in `ui/index.html` too. The
+  `second-language` branch has the same `#home` and `.page-head` for its own pages.
+- On that page: **Paste & play** opens the link on the clipboard (copy it
   in any browser first), **Play last** opens the last one again, **Close video**.
   The overlay can't take typing, so the clipboard is the way in. Only http(s)
   links are opened; `youtube.com/...` without `https://` is accepted too. Anything
@@ -139,7 +144,7 @@ checklist, resin timer, character builds.
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
-| `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's Video row; `closed.html` is what the video window shows once closed. |
+| `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's video page; `closed.html` is what the video window shows once closed. |
 
 - Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
   player position. Versions are pinned in `Paimon TV.bat`.
@@ -249,6 +254,10 @@ close and reopen, and 1,882 and 1,920 random clicks, drags, hotkeys and links in
 two runs: the windows always agreed with the state. (An earlier run found the
 catcher coming back while hidden, from a drag still going on; fixed.) The existing kinds and
 glass/map stress tests gave the same results as before.
+
+The video page: 64 checks (it fits the user's 492x312 glass, also with a message; opening
+the map from it and coming back; 60 fast page changes) and two random runs of 1,157
+and 1,093 actions, all right.
 
 ## Not tested yet
 
