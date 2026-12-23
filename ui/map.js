@@ -134,7 +134,7 @@ async function followVideoCharacter() {
   }
 }
 
-// The waypoint closest to the video's character, or else to the pin, see paimon/travel.py.
+// The waypoint closest to the video's character, if there is one, see paimon/travel.py.
 let askingWaypoint = false;
 async function findWaypoint() {
   if (askingWaypoint) return;
@@ -397,7 +397,7 @@ function paintNearest(pen, x, y) {
   if (icon) pen.drawImage(icon, x - WAYPOINT / 2, y - WAYPOINT / 2, WAYPOINT, WAYPOINT);
   pen.beginPath();
   pen.arc(x, y, 15, 0, 2 * Math.PI);
-  for (const [color, width] of [['#000a', 4.5], [guide ? GUIDE_COLORS.body : '#ece5d8', 2.5]]) {
+  for (const [color, width] of [['#000a', 4.5], [GUIDE_COLORS.body, 2.5]]) {
     pen.strokeStyle = color;
     pen.lineWidth = width;
     pen.stroke();

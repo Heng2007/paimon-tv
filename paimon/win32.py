@@ -365,7 +365,7 @@ def place_under(hwnd, above, rect):
     user32.SetWindowPos(hwnd, above, left, top, right - left, bottom - top, SWP_NOACTIVATE)
 
 
-# ---- Marks on the game's map (used by marks.py) ----
+# ---- The ring on the game's map (used by ring.py) ----
 def create_mark_window(proc, class_name):
     """A window that is only the picture given to draw_mark(). The mouse goes through."""
     module = kernel32.GetModuleHandleW(None)

@@ -1,13 +1,13 @@
 """Shows which waypoint to teleport to, on the game's own big map (the one of M).
 
 While the round map is open, it watches for the big map, finds with bigmap.py which
-part of the world shows, and puts a ring (marks.py) around the waypoint closest to the
-character of the video, or else to what the round map points to. The player clicks it
-there: the app sends nothing to the game, and only looks at the screen. Waypoints that
-show as locked there (icons.py), or not at all, are passed over from then on.
+part of the world shows, and puts a ring (ring.py) around the waypoint closest to the
+character of the video. The player clicks it there: the app sends nothing to the game,
+and only looks at the screen. Waypoints that show as locked there (icons.py), or not at
+all, are passed over from then on.
 
-A wrong mark is worse than none. So a mark is only shown while the map looks as it
-did when the place was worked out, and goes away as soon as it is dragged or zoomed.
+A wrong ring is worse than none. So it only shows while the map looks as it did when
+the place was worked out, and goes away as soon as the map is dragged or zoomed.
 """
 import math
 import threading
@@ -22,7 +22,7 @@ from . import icons, win32
 from .bigmap import MARGINS
 from .guide import from_corner
 from .markers import WAYPOINTS
-from .marks import CREAM, YELLOW, Mark, Marks
+from .ring import Ring, Spot
 from .worldmap import SURFACE
 
 # Seconds between looks at the screen.
@@ -33,7 +33,7 @@ OPENING = 3  # seconds that this lasts
 MENU = 0.4  # after them it is rather a menu, a scene or another program
 SHOWING = 0.05  # to notice at once that the map moves
 MOVING = 0.03  # and that it stands still again
-AGAIN = 0.5  # to see whether the waypoint is another one now, or where a moving map is
+AGAIN = 0.5  # to see whether the waypoint is another one now
 RETRY = 3  # for a picture that never stands still; the big map does, menus and scenes may not
 LOOKED = 12  # seconds after which the place of the video's character is too old
 LOST = 3  # seconds it may be lost: one picture without a minimap is no reason to hide
@@ -44,10 +44,7 @@ FLAT = 2  # blocks that would hardly change by a move, such as open sea, tell no
 MOVED = 0.3  # share of the other blocks that must have changed; the cursor or a panel changes fewer
 
 OTHER_LAYER = 2, 100  # a waypoint in another cave counts as this many times further, and more units
-OTHERS = 2  # the next best waypoints, as the way from the first may be blocked
-MUCH_FURTHER = 2, 150  # than the first, times and units: then they are left out
 ROOM = 34  # pixels around a waypoint that must be free of our own windows and the game's buttons
-BESIDE = 60  # pixels between a waypoint and the arrow to it
 
 
 class Place(NamedTuple):
@@ -97,14 +94,14 @@ def rank(waypoints, x, y, layer):
 
 class Travel:
     def __init__(self, guide, follower, view):
-        """view() gives (the monitor, our own windows on it) as rects while marks are
+        """view() gives (the monitor, our own windows on it) as rects while the ring is
         wanted, else None. It is called on several threads, so it must not wait.
         """
         self.guide = guide
         self.follower = follower
         self.view = view
-        self.marks = Marks()
-        self.lock = threading.Lock()  # of the marks; never held while waiting for anything else
+        self.ring = Ring()
+        self.lock = threading.Lock()  # of the ring; never held while waiting for anything else
         self.wake = threading.Event()
         self.place = None  # see Place; None while the big map is not on screen
         self.before = None  # how the screen looked last time, unless the map stands still
@@ -125,14 +122,14 @@ class Travel:
         self.next_look = 0
 
     def refresh(self):
-        """Called whenever something changed, and often: hides the marks at once if they
-        are not wanted any more, and else keeps them above the game.
+        """Called whenever something changed, and often: hides the ring at once if it is
+        not wanted any more, and else keeps it above the game.
         """
         with self.lock:
             if self.view():
-                self.marks.raise_to_top()
+                self.ring.raise_to_top()
             else:
-                self.marks.show([])
+                self.ring.show(None)
         self.wake.set()
 
     def run(self):
@@ -148,43 +145,35 @@ class Travel:
 
     # -- where to --
     def destination(self):
-        """(x, y, layer, heading, color), or None if there is nothing to show. heading
-        only for the character of the video.
-        """
-        if self.follower.is_on():
-            now = time.monotonic()
-            if now - self.follower.looked > LOOKED:
-                return None  # e.g. just switched on
-            spot = self.follower.spot
-            if spot:
-                if not self.follower.lost:
-                    self.found = now
-                elif now - self.found > LOST:
-                    return None
-                x, y, heading, layer = spot
-                return x, y, layer, heading, YELLOW
-        target = self.guide.target()
-        return target and (target["x"], target["y"], (target["layer"] or {"id": SURFACE})["id"], None, CREAM)
+        """x, y and layer of the video's character, or None if they are not known."""
+        now = time.monotonic()
+        spot = self.follower.spot
+        if not self.follower.is_on() or not spot or now - self.follower.looked > LOOKED:
+            return None  # the last if e.g. it was just switched on
+        if not self.follower.lost:
+            self.found = now
+        elif now - self.found > LOST:
+            return None
+        x, y, _, layer = spot
+        return x, y, layer
 
     def rank(self, to):
-        return rank(self.guide.world.info["markers"][WAYPOINTS], *to[:3])
+        return rank(self.guide.world.info["markers"][WAYPOINTS], *to)
 
     def closed(self):
         """Ids of those that can't be used, as far as the game's map has shown."""
         return self.locked | self.missing
 
-    def waypoints(self, to):
-        """The best waypoint for that destination, and up to two more that are not much further."""
+    def best(self, to):
+        """The waypoint for that destination, or None."""
         closed = self.closed()
-        best = [(cost, waypoint) for cost, waypoint in self.rank(to) if waypoint[0] not in closed][:1 + OTHERS]
-        times, more = MUCH_FURTHER
-        return [waypoint for cost, waypoint in best if cost <= times * best[0][0] + more]
+        return next((waypoint for _, waypoint in self.rank(to) if waypoint[0] not in closed), None)
 
     def nearest(self):
-        """The best waypoint, for the round map, or None."""
+        """The same for the round map."""
         to = self.view() and self.guide.world.info and self.destination()
-        best = to and self.waypoints(to)
-        return self.guide.world.describe(best[0]) if best else None
+        best = to and self.best(to)
+        return self.guide.world.describe(best) if best else None
 
     # -- the big map --
     def look(self):
@@ -199,7 +188,7 @@ class Travel:
         self.place = self.before = self.tried = None
         self.next_try = time.monotonic() + RETRY
         with self.lock:
-            self.marks.show([])
+            self.ring.show(None)
 
     def small(self, monitor):
         """The screen in gray, made small. Cheap, so that it can be done often."""
@@ -236,14 +225,13 @@ class Travel:
         return wait
 
     def match(self, monitor, windows, again=False):
-        """Find the place, and show the marks if the map stood still meanwhile. Returns
+        """Find the place, and show the ring if the map stood still meanwhile. Returns
         whether it was found. again: it is known, and only the icons are looked at once more.
         """
         small = self.small(monitor)
         covered = from_corner(monitor, windows)
-        hidden = covered + from_corner(monitor, self.marks.rects())
-        screen, visible, scale = self.guide.big_map.prepare(
-            self.guide.capture(monitor), covered + from_corner(monitor, self.marks.rects(["pointer"])))
+        hidden = covered + from_corner(monitor, self.ring.rects())
+        screen, visible, scale = self.guide.big_map.prepare(self.guide.capture(monitor), covered)
         self.before = None
         matrix = self.guide.big_map.match(screen, visible)
         if matrix is None:
@@ -296,7 +284,7 @@ class Travel:
 
     def keep_up(self, monitor, windows):
         small, covered, scale = self.small(monitor), from_corner(monitor, windows), self.scale(monitor)
-        hidden = covered + self.place.covered + from_corner(monitor, self.marks.rects())
+        hidden = covered + self.place.covered + from_corner(monitor, self.ring.rects())
         if self.place.seen is not None and not moved(self.place.small, small, hidden, scale):
             if covered != self.place.covered:  # only our own windows were moved
                 self.place = self.place._replace(small=small, covered=covered)
@@ -308,10 +296,10 @@ class Travel:
             elif time.monotonic() > self.next_show:
                 self.show(monitor)
             return SHOWING
-        with self.lock:  # the arrow at the edge may stay, as it need not be exact
-            self.marks.show([mark for mark in self.marks.shown if mark and mark.name == "pointer"])
+        with self.lock:
+            self.ring.show(None)
         if self.before is None:
-            self.next_look = time.monotonic() + AGAIN
+            self.next_look = time.monotonic() + AGAIN  # by then the map may be closed
         elif not moved(self.before, small, hidden, scale) or time.monotonic() > self.next_look:
             if not self.match(monitor, windows):
                 self.close()
@@ -322,58 +310,27 @@ class Travel:
     def show(self, monitor):
         self.next_show = time.monotonic() + AGAIN
         to = self.destination()
-        marks = self.marks_for(to, monitor) if to else []
+        spot = to and self.spot(to, monitor)
         with self.lock:
-            self.marks.show(marks if self.view() else [])
+            self.ring.show(spot if self.view() else None)
 
-    def marks_for(self, to, monitor):
-        """While the map moves, only the arrow at the edge."""
+    def spot(self, to, monitor):
+        """Where the ring belongs, or None if the waypoint is not in view or not sure."""
         place, scale = self.place, self.scale(monitor)
-        moving = place.seen is None
+        best = self.best(to)
+        if not best or place.seen is None or best[0] not in self.unlocked:
+            return None
+        number, label = best[:2]
+        icon = place.seen.get(number)
+        if not icon:  # something is over it, such as the cursor
+            column, row = np.subtract(self.unlocked[number], (place.left, place.top)) / place.zoom
+            icon = np.add((column, row), np.array(icons.MIDDLE[label]) * scale)
+        x, y = icon
         width, height = monitor[2] - monitor[0], monitor[3] - monitor[1]
         left, top, right, bottom = (n * scale for n in MARGINS)
         room = ROOM * scale
-
-        def on_screen(x, y):
-            return np.array([(x - place.left) / place.zoom, (y - place.top) / place.zoom])
-
-        def is_free(x, y):  # also for many at once
-            free = ((left + room <= x) & (x <= width - right - room)
-                    & (top + room <= y) & (y <= height - bottom - room))
-            for x0, y0, x1, y1 in place.covered:
-                free = free & ((x <= x0 - room) | (x >= x1 + room) | (y <= y0 - room) | (y >= y1 + room))
-            return free
-
-        def mark(name, spot, **more):
-            x, y = spot
-            return Mark(name, round(monitor[0] + x), round(monitor[1] + y), scale, to[4], **more)
-        marks = []
-        for order, (number, label, x, y, _) in enumerate(self.waypoints(to)):
-            icon = place.seen and place.seen.get(number)
-            sure = number in self.unlocked
-            if order and not sure:
-                continue
-            x, y = self.unlocked.get(number, (x, y))
-            spot = np.array(icon or on_screen(x, y) + np.array(icons.MIDDLE[label]) * scale)
-            if is_free(*spot):
-                if moving:
-                    break
-                marks.append(mark("faint" if order or not sure else "ring", spot))
-                if not sure:  # perhaps it can't be clicked: only this one, for where to look
-                    break
-            elif order == 0:
-                # An arrow as close to it as there is room, but not over it.
-                x, y = np.meshgrid(np.arange(0, width, 8 * scale), np.arange(0, height, 8 * scale))
-                away = np.hypot(x - spot[0], y - spot[1])
-                away[~is_free(x, y) | (away < BESIDE * scale)] = np.inf
-                best = np.unravel_index(away.argmin(), away.shape)
-                if np.isfinite(away[best]):
-                    x, y, far = x[best], y[best], away[best] / height
-                    marks.append(mark("pointer", (x, y), count=1 if far < 1 else 2 if far < 3 else 3,
-                                      turn=np.degrees(np.arctan2(spot[0] - x, y - spot[1]))))
-        # Not before the icons are known, as it may be over one of them.
-        if to[3] is not None and place.checked and not moving and marks and marks[0].name != "faint":
-            spot = on_screen(*to[:2])
-            if is_free(*spot):
-                marks.append(mark("arrow", spot, turn=to[3]))
-        return marks
+        if not (left + room <= x <= width - right - room and top + room <= y <= height - bottom - room):
+            return None
+        if any(x0 - room < x < x1 + room and y0 - room < y < y1 + room for x0, y0, x1, y1 in place.covered):
+            return None
+        return Spot(round(monitor[0] + x), round(monitor[1] + y), scale)

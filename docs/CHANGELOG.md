@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 18:00 - Only one ring
+- The game's own map (M) now shows only the yellow ring, around the waypoint closest to the video's character. The thinner rings, the arrows at the edge and the small yellow arrow are gone.
+- Without a video there is no ring, also not on the round map; before, a cream one marked the waypoint closest to what the round map points to.
+- If the waypoint is outside the visible part of the game's map, nothing shows there. The round map still shows all waypoints, with the ring around the one to take.
+
 ### 17:30 - The waypoints merged into main
 - All waypoints on the round map, and the ring that shows on the game's own map where to teleport, are now part of the main version, next to the hotkeys for "got it" and undo.
 

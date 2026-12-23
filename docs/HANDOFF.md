@@ -279,29 +279,32 @@ changes, finding it again can take from 20 s to more than 40 s.
 
 Made on `waypoint-travel` and merged into `main` on 2026-12-23, at the user's request. User story: when following a video, the user did not know which
 waypoint to take, and had to compare the game's map with the round map. Now, while the round map is
-open and the game's map (M) too, marks show it on the game's map. The app never clicks or teleports.
+open and the game's map (M) too, a yellow ring shows it on the game's map. The app never clicks or teleports.
 
-- **Where to** (`Travel.destination`): the video's character while it is followed and known; else the
-  target of the round map. If the character is lost for 3 s, nothing shows.
+Only this one ring, at the user's request: thinner rings for the next best, arrows at the edge, a small arrow for
+the character and a cream ring without a video were there for a few hours and confused them. Do not bring them back unasked.
+
+- **Where to** (`Travel.destination`): the video's character while it is followed and known. Without a video,
+  or if the character is lost for 3 s, there is no ring, also none on the round map.
 - **Which one** (`rank`): the closest of `WAYPOINTS` (statues, teleport waypoints, domains). One in
-  another cave counts as twice as far and 100 units more. Up to two others get a thin ring,
-  unless much further. Locked ones and those that do not show are left out once seen on the map,
-  until the app closes or the account is switched. So a far one may still be locked: it
+  another cave counts as twice as far and 100 units more. Locked ones and those that do not show are left out once seen on the map,
+  until the app closes or the account is switched. So a far one may still be locked: that
   shows when the user drags there, and the ring moves on.
+- **Not in view**, under one of our windows or not surely unlocked: nothing shows on the game's map. The round map
+  has the ring too, so the user can see there where to drag.
 - **Watching** (`paimon/travel.py`, a thread of its own, without the overlay's lock): while the minimap's arrow
   is there, only 40x40 pixels are read, 4 times a second. Without it, a small copy of the screen, to see
   whether a new picture stands still, as the big map does. Only then is it matched (`bigmap.py`).
 - **Never at a wrong place**: a ring only shows while the picture is the one that was matched. `moved` compares small
-  blocks, and leaves out our own windows. A cursor or a side panel is no move. The arrow at the
-  edge stays during a drag, as it need not be exact, and is worked out twice a second.
+  blocks, and leaves out our own windows. A cursor or a side panel is no move.
 - **The icons** (`paimon/icons.py`): HoYoverse's coordinates are up to 13 units off (half are 4 or more), so the ring
   goes around the icon found on the screen. It is recognized by simple shapes drawn for this app, and is
   gray when locked. They are looked at again after 0.5 s, in case they appear later than the map, and every
   3 s while a better waypoint does not show (a panel may hide it).
-- **The marks** (`paimon/marks.py`): one small window each, only a picture (`UpdateLayeredWindow`), click-through, never
-  active, on top. They show in screen captures: `Travel` leaves out the places of its own marks.
-  Do not hide them from captures with `SetWindowDisplayAffinity`: cheats do that.
-- `overlay.refresh()` calls `travel.refresh()`, which hides them at once when the round map closes, on hide and
+- **The ring** (`paimon/ring.py`): a small window, only a picture (`UpdateLayeredWindow`), click-through, never
+  active, on top. It shows in screen captures: `Travel` leaves out its place when it looks for a move.
+  Do not hide it from captures with `SetWindowDisplayAffinity`: cheats do that.
+- `overlay.refresh()` calls `travel.refresh()`, which hides it at once when the round map closes, on hide and
   when the switch is off. `travel_view()` decides that, and takes no lock.
 - **The round map shows all of them** (`paintWaypoints` in `map.js`), as the user asked: 822, with the game's icons, which come
   with the downloaded map. The page gets the list once, from `prepare_map()`. Below 10 pixels an icon is a dot. After each
@@ -310,7 +313,8 @@ open and the game's map (M) too, marks show it on the game's map. The app never 
 
 Limits: only the open world of Teyvat, like the rest; nothing over open sea, thick fog or where almost no
 land shows. A ring stays for about 0.05 to 0.15 s at the old place when a drag starts. Another icon or the cursor on a
-waypoint that was never seen before can make it take the next best one. "Closest" is
+waypoint that was never seen before can make it take the next best one. The player's own bright arrow right on top of
+a locked one can make that look unlocked. "Closest" is
 as the crow flies, not the way on foot.
 
 ## Where things stand
@@ -366,7 +370,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/follow.py` | Finds the video's character from the minimap in the video. |
 | `paimon/travel.py` | Finds the waypoint to teleport to, and where it is on the game's big map. |
 | `paimon/icons.py` | Recognizes the waypoint icons there, and whether they are locked. |
-| `paimon/marks.py` | The rings and arrows drawn over the game's map. |
+| `paimon/ring.py` | The ring drawn over the game's map. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
@@ -598,7 +602,19 @@ Merged with the hotkeys, all of it was tested again: every set on this page that
 (no ring at a wrong place), drags, random runs of 60, 170 and 220 s with the hotkeys and a moving big map, and the packaged app
 with the hotkey, waypoint and page checks.
 
-The waypoint to teleport to (none of it in the running game):
+With only the one ring (none of it in the running game):
+
+- In the app: 32 checks of the ring (without a video none, only one window), 16 of all waypoints, 19 of the setting, 44 of the
+  hotkeys, and the sets of 76, 39, 7 and 15.
+- 120 made views: 66 rings, 65 of them on the right waypoint, at most 1 pixel off; 1 wrong, on a locked waypoint with the
+  player's arrow drawn right on top (the version before did the same). In 54 it was not in view, not sure, or not found.
+- Dragged and zoomed for 40 s, four times, the version before next to it once: back after 0.25 s (0.72 at most), at the old place for 0.1 s at most.
+- Six random runs of 45 to 140 s: no errors, memory and GDI objects steady, handles between 750 and 1,250 without a climb. When a run ends with the video
+  closed there is no ring; that is meant.
+- The packaged app: the same 32, 16, 44 and 15 checks.
+- Tests that hand the app a fake screen must count its tracebacks: `Travel.run` catches them and waits 3 s, which looks like a slow ring.
+
+The waypoint to teleport to, before that, with the other marks (none of it in the running game):
 
 - All waypoints on the round map: 15 checks (each one in view is drawn at five zooms, gray ones, other layer, switch,
   account, languages); a frame takes 0.5 ms with all in view. Random runs of 60, 60 and 40 s: no errors, memory and handles steady.
@@ -623,7 +639,7 @@ The waypoint to teleport to (none of it in the running game):
 
 ## Not tested yet
 
-- The waypoint marks in the running game: how the map looks at the farthest zoom, undiscovered regions, the icons
+- The ring in the running game: how the map looks at the farthest zoom, undiscovered regions, the icons
   while the map opens, and what the game itself does meanwhile. Also Windows display scaling.
 - The hotkeys for "got it" and undo in the running game.
 - The packaged app on a PC without Python, on Windows 10, and with other antivirus programs.

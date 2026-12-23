@@ -292,7 +292,7 @@ class Overlay:
 
     # -- the waypoint to teleport to --
     def travel_view(self):
-        """For travel.py: the monitor and our windows, or None while nobody wants marks."""
+        """For travel.py: the monitor and our windows, or None while nobody wants the ring."""
         if self.closing or self.hidden or not self.menu_rect or not self.settings["travel"]:
             return None
         return win32.get_monitor(self.hwnd, with_taskbar=True), self.our_windows()

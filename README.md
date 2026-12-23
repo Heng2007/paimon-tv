@@ -40,9 +40,8 @@ is** and shows it on the round map as a yellow arrow.
 
 ### Where to teleport
 
-With the round map open, open the game's own map (<kbd>M</kbd>). A ring marks the waypoint closest to the
-character in the video, or without a video the one closest to what you are looking for. Arrows at the edge show
-which way to drag the map if it is further away. You click it and teleport yourself: Paimon TV only shows where.
+With the round map open and a video playing, open the game's own map (<kbd>M</kbd>). A yellow ring marks the waypoint
+closest to the character in the video. You click it and teleport yourself: Paimon TV only shows where.
 You can turn this off in **Settings > Display > Show waypoints**.
 
 ### Accounts and data
