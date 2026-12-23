@@ -75,10 +75,18 @@ Not merged; the user decides when. Commit work for it on `genshin-ui` only.
   backdrop (`DWMWA_SYSTEMBACKDROP_TYPE`) turns to a plain colour in a window that is not
   active, and ours never is; the older `SetWindowCompositionAttribute` is undocumented,
   would also blur behind the round map, and could upset `make_glass` and click-through.
-- **Font**: Philosopher Bold in `ui/fonts` (SIL Open Font License, licence beside it), the
-  closest of about 40 open and Windows fonts compared. The game's font and icons belong to
-  HoYoverse: never add them. Chinese is Microsoft YaHei UI Bold. The icons are `<symbol>`s at the
-  top of `index.html`, drawn for this app: `<svg><use href="#name"/></svg>`.
+- **Font**: the game's own, for both languages. It belongs to HoYoverse, so it is never copied
+  or committed: `gamefont.py` finds it in the installed game (from the launcher's registry
+  entry; the one for the China launcher is a guess, not tried), and `main.py` serves it as
+  `fonts/game.ttf`. The running game is not touched. Without the game the page falls back to
+  Philosopher Bold in `ui/fonts` (SIL Open Font License, licence beside it) and Microsoft
+  YaHei UI Bold for Chinese: check new pages with both.
+- **Text sizes** were measured on the game: row text is 0.42 of the row's height, a heading
+  1.15 times that, no extra letter spacing. `text-rendering: geometricPrecision` keeps small
+  letters from being spaced in whole pixels, and buttons have to inherit it.
+- **No border** around the glass: the user does not want a light edge.
+- **Icons**: `<symbol>`s at the top of `index.html`, drawn for this app:
+  `<svg><use href="#name"/></svg>`. The game's icons are HoYoverse's: never add them.
 
 To add things (text always through `strings.js`):
 
@@ -223,13 +231,14 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
+| `paimon/gamefont.py` | Finds the game's font in the installed game. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
 | `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's video page; `closed.html` is what the video window shows once closed. |
 | `ui/pages.js` | Which page and which section of Settings shows, and the title. |
 | `ui/slider.js` | The sliders in Settings. |
-| `ui/fonts/` | The font and its licence. |
+| `ui/fonts/` | The font for PCs without the game, and its licence. |
 | `ui/picker.js` | The page for picking one specialty or ore. |
 | `ui/strings.js` | All the page's text in English and Chinese. |
 

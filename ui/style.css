@@ -1,7 +1,13 @@
 /* The glass looks like the game's own Settings page. The colours were measured on it;
-   the drawings and icons are our own, and the font is an open one that comes close.
+   the drawings and icons are our own, and the font is read from the installed game.
    Sizes are in rem, so everything grows with the window. See docs/HANDOFF.md.
    The window is see-through: anything not painted here shows the game. */
+@font-face {
+  font-family: "Game"; /* read from the installed game, see paimon/gamefont.py */
+  font-weight: 100 900;
+  src: url("fonts/game.ttf");
+}
+
 @font-face {
   font-family: "Philosopher"; /* open licence, see fonts/Philosopher-OFL.txt */
   font-weight: 700;
@@ -13,8 +19,8 @@
   --cream: #ece5d8;
   --slate: #3b4255; /* text on cream */
   --gold: #d3bc8e;
-  /* Chinese comes from the second one, as the first has only Latin letters. */
-  --text-font: "Philosopher", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  /* Without the game installed, Latin letters are Philosopher and Chinese is YaHei. */
+  --text-font: "Game", "Philosopher", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
   --text-shadow: 0 0 2px rgb(20 24 36 / 90%), 0 0 5px rgb(20 24 36 / 80%), 0 1px 2px rgb(20 24 36 / 80%);
   font-size: clamp(12.5px, 5px + min(1.13vw, 2vh), 27px);
 }
@@ -26,16 +32,14 @@ body {
   height: 100vh;
   margin: 0;
   overflow: hidden;
-  border: 1px solid rgb(236 229 216 / 40%); /* the edge of the glass */
   border-radius: 6px;
   user-select: none;
   color: var(--cream);
   font: 700 1rem/1.25 var(--text-font);
-  letter-spacing: 0.02em;
+  text-rendering: geometricPrecision; /* else letters are spaced in whole pixels, too wide */
 }
 
 .maximized body {
-  border: 0;
   border-radius: 0;
 }
 
@@ -82,6 +86,7 @@ button {
   background: none;
   color: inherit;
   font: inherit;
+  text-rendering: inherit;
 }
 
 /* ---- The bar at the top ---- */
@@ -105,7 +110,7 @@ button {
   flex: 1;
   overflow: hidden;
   margin: 0;
-  font-size: 1rem;
+  font-size: 0.92rem;
   text-overflow: ellipsis;
   text-shadow: var(--text-shadow);
   white-space: nowrap;
@@ -179,7 +184,7 @@ button {
 }
 
 .categories {
-  flex: 0 0 clamp(9.6rem, 25%, 17rem);
+  flex: 0 0 clamp(10.2rem, 25%, 17rem);
   flex-direction: column;
   align-items: stretch;
   gap: 0.15rem;
@@ -215,7 +220,7 @@ button {
   flex: none;
   padding: 0.35rem 0 0.35rem 1.5rem;
   opacity: 0.8;
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   text-align: left;
   text-shadow: var(--text-shadow);
   white-space: nowrap;
@@ -244,7 +249,7 @@ button {
   padding-left: 1.8rem;
   opacity: 1;
   color: #fff8ea;
-  font-size: 1.4rem;
+  font-size: 1.28rem;
 }
 
 /* Chosen: larger, with only its right half filled, and a streak of light. */
@@ -272,7 +277,7 @@ button {
 h2 {
   margin: 0 0 0.4rem;
   color: #fff;
-  font-size: 1.08rem;
+  font-size: 1.04rem;
   text-shadow: var(--text-shadow);
 }
 
@@ -299,7 +304,7 @@ h2 {
 /* Two or more beside each other where they fit. */
 #picks,
 #video-setting {
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(11.7rem, 1fr));
 }
 
 .row {
@@ -315,6 +320,7 @@ h2 {
   /* A faint pattern at the left end. */
   background: rgb(236 229 216 / 82%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30' fill='none' stroke='%23b9a988' stroke-opacity='.3' stroke-width='2.5'%3E%3Cpath fill='%23b9a988' fill-opacity='.17' stroke='none' d='M10 15q24-26 48 0q-24 26-48 0z'/%3E%3Cpath d='M0 0l15 15L0 30M58 15l9-7 9 7-9 7zM74 2l14 13-14 13'/%3E%3C/svg%3E") 0 0 / auto 100% no-repeat;
   color: var(--slate);
+  font-size: 0.9rem; /* to its height as in the game */
   text-align: left;
   transition: box-shadow 0.15s, background-color 0.15s;
 }
@@ -437,7 +443,7 @@ kbd + kbd {
 }
 
 #picks .row > span {
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   line-height: 1;
   white-space: normal;
 }
@@ -556,10 +562,6 @@ kbd + kbd {
 }
 
 /* ---- Map view: only the circle is painted. In px, as its size is fixed. ---- */
-.show-map body {
-  border-color: transparent;
-}
-
 .show-map body::before,
 .show-map #top-bar,
 .show-map #menu {

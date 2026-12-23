@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 00:35 - The game's own lettering, no white edge (branch `genshin-ui`)
+- The glass uses the game's own font, in English and Chinese, read from the game installed on the PC. It is not copied into this project. Without the game, the earlier free font shows.
+- Text sizes and letter spacing now match the game's Settings.
+- The thin white line around the glass is gone.
+
 ### 00:10 - The look of the game's Settings (branch `genshin-ui`)
 - Every page of the glass now looks like Genshin's own Settings: dark bar with a gold title, categories with small diamonds at the left, cream rows at the right, round buttons, and a white outline under the mouse.
 - Map refresh is a slider: drag the diamond or click the line, and it stops at 0.5, 1, 2 or 5 s. The darkness of the glass is a slider too, and follows Alt+- and Alt+=.
