@@ -290,8 +290,8 @@ class Overlay:
         return win32.get_monitor(self.hwnd, with_taskbar=True), self.our_windows()
 
     def waypoint(self):
-        """For the round map: the one to teleport to, or None."""
-        return self.travel.nearest()
+        """For the round map: the one to teleport to, or None, and the ids of those that can't be used."""
+        return {"nearest": self.travel.nearest(), "closed": list(self.travel.closed())}
 
     @one_at_a_time
     def toggle_travel(self):

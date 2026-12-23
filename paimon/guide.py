@@ -10,7 +10,7 @@ import numpy as np
 from . import config, win32
 from .bigmap import BigMap
 from .locate import Locator, minimap_area
-from .markers import KINDS, OCULI, ONCE, PICKABLE
+from .markers import KINDS, OCULI, ONCE, PICKABLE, WAYPOINTS
 from .worldmap import WorldMap
 
 FULL_SEARCH_EVERY = 15  # seconds, at most, for automatic refreshes
@@ -42,14 +42,15 @@ class Guide:
         self.last_picture = None  # the minimap at the last position found
 
     def prepare(self, on_progress):
-        """Returns {} or {"error": ...}."""
+        """Returns what the round map needs from the start, or {"error": ...}."""
         try:
             self.world.prepare(on_progress)
             self.big_map.keypoints()  # slow the first time, so not while the user waits on the big map
         except Exception as error:  # shown to the user instead
             print("map download failed:", repr(error))
             return {"error": "downloadFailed"}
-        return {"origin": self.world.info["origin"]}
+        info = self.world.info
+        return {"origin": info["origin"], "waypoints": info["markers"][WAYPOINTS]}
 
     def load_world(self, on_progress):
         """Without the slow part of prepare(). Returns None or {"error": ...}."""

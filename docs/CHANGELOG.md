@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 16:40 - All waypoints on the round map (branch `waypoint-travel`)
+- The round map shows every teleport waypoint, Statue of The Seven and domain, with the game's own icons, not only the closest one. Zoomed far out they are dots, so they do not pile up.
+- The one to teleport to has a ring in the same color as on the game's map: yellow for the video's character, cream without a video.
+- Those that showed as locked on your game's map are gray.
+- The switch in Settings, Display is now called "Show waypoints".
+
 ### 14:20 - Shows which waypoint to teleport to (branch `waypoint-travel`)
 - With the round map open, open the game's own map (M): a yellow ring marks the waypoint closest to the video's character, exactly over its icon. Click it there and teleport as always; the app only shows where. Thinner rings mark the next best two, and a small yellow arrow the character itself.
 - If that waypoint is outside the visible part, arrows at the edge show which way to drag the map: one, two or three for near, far and very far.

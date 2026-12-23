@@ -169,10 +169,14 @@ class Travel:
     def rank(self, to):
         return rank(self.guide.world.info["markers"][WAYPOINTS], *to[:3])
 
+    def closed(self):
+        """Ids of those that can't be used, as far as the game's map has shown."""
+        return self.locked | self.missing
+
     def waypoints(self, to):
         """The best waypoint for that destination, and up to two more that are not much further."""
-        useless = self.locked | self.missing
-        best = [(cost, waypoint) for cost, waypoint in self.rank(to) if waypoint[0] not in useless][:1 + OTHERS]
+        closed = self.closed()
+        best = [(cost, waypoint) for cost, waypoint in self.rank(to) if waypoint[0] not in closed][:1 + OTHERS]
         times, more = MUCH_FURTHER
         return [waypoint for cost, waypoint in best if cost <= times * best[0][0] + more]
 

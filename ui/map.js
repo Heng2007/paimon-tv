@@ -9,6 +9,9 @@ const PIN = 13;                      // half a pin's width
 const EDGE_ROOM = 52;                // keeps the pin clear of the buttons
 const GUIDE_ROOM = 22;               // the same for the video's character, which can go nearer the edge
 const GUIDE_ZOOM = 0.25;             // and the widest view that is shown to get them in
+const WAYPOINT = 28, WAYPOINT_UNITS = 80; // the side of a waypoint's icon: pixels at most, and map units
+const SMALLEST_ICON = 10;            // pixels; below that it is a dot
+const STATUE = 2;                    // label id; shown larger, like in the game
 
 const map = document.getElementById('map');
 const canvas = document.getElementById('map-view');
@@ -22,7 +25,10 @@ let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
 let player = null, layer = null, target = null, // layer: underground or underwater, or null
   lastFound = null, busy = false;
 let guide = null;       // the video's character, see followVideoCharacter
+let waypoints = [];     // all of them: [id, label, x, y, layer]
 let waypoint = null;    // the one to teleport to, see findWaypoint
+let closed = new Set(); // ids of those that show as locked on the game's map, or not at all
+let showingWaypoints = true; // a setting
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
@@ -73,7 +79,7 @@ async function refresh() {
     if (!origin) {
       const ready = await pywebview.api.prepare_map();
       if (ready.error) return void say(ready.error);
-      origin = ready.origin;
+      ({ origin, waypoints } = ready);
       say('finding');
     }
     if (player) { // something else may have been chosen
@@ -133,8 +139,10 @@ async function findWaypoint() {
   askingWaypoint = true;
   try {
     const found = await pywebview.api.waypoint();
-    if (found?.id === waypoint?.id) return;
-    waypoint = found;
+    if (found.nearest?.id === waypoint?.id && found.closed.length === closed.size
+      && found.closed.every(id => closed.has(id))) return;
+    waypoint = found.nearest;
+    closed = new Set(found.closed);
     showNames();
     draw();
   } finally {
@@ -143,7 +151,9 @@ async function findWaypoint() {
 }
 
 function showTravel(on) {
+  showingWaypoints = on;
   travel.setAttribute('aria-pressed', on);
+  draw();
 }
 travel.onclick = () => pywebview.api.toggle_travel();
 
@@ -265,8 +275,9 @@ function paint() {
     const [x0, y0] = toScreen(layer.rect[0], layer.rect[1]), [x1, y1] = toScreen(layer.rect[2], layer.rect[3]);
     if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
   }
+  if (showingWaypoints) paintWaypoints(pen, toScreen, width, height);
   if (showingAll && spots) paintSpots(pen, toScreen, width, height);
-  if (waypoint && waypoint.id !== target?.id) paintWaypoint(pen, ...toScreen(waypoint.x, waypoint.y));
+  if (waypoint && waypoint.id !== target?.id) paintNearest(pen, ...toScreen(waypoint.x, waypoint.y));
   if (target) paintTarget(pen, ...toScreen(target.x, target.y));
   if (guide) paintGuide(pen, ...toScreen(guide.x, guide.y), width / 2);
   paintArrow(pen, ...toScreen(player.x, player.y), player.heading, lost, PLAYER_COLORS);
@@ -323,19 +334,49 @@ function paintSpots(pen, toScreen, width, height) {
   pen.globalAlpha = 1;
 }
 
-// Smaller than the pin. Drawn for this app, like the "gate" in index.html.
-function paintWaypoint(pen, x, y) {
-  const diamond = (half, color) => {
-    pen.beginPath();
-    for (const [dx, dy] of [[0, -half], [half, 0], [0, half], [-half, 0]]) pen.lineTo(x + dx, y + dy);
-    pen.closePath();
-    pen.fillStyle = color;
-    pen.fill();
-  };
-  diamond(10, '#2b3140');
-  diamond(8, '#ece5d8');
-  diamond(4.5, '#2f7fd0');
-  if (waypoint.layer?.id !== layer?.id) paintOtherLayer(pen, x + 9, y + 9);
+// Every waypoint, statue and domain, with the game's own icons: gray if locked. From far
+// away, where they crowd, most are only dots.
+function paintWaypoints(pen, toScreen, width, height) {
+  for (const [id, label, px, py, on] of waypoints) {
+    const [x, y] = toScreen(px, py);
+    if (id === target?.id || id === waypoint?.id || x < -WAYPOINT || y < -WAYPOINT
+      || x > width + WAYPOINT || y > height + WAYPOINT) continue;
+    pen.globalAlpha = on === (layer?.id || 0) ? 1 : 0.6; // fainter on another layer
+    paintWaypoint(pen, x, y, label, closed.has(id));
+  }
+  pen.globalAlpha = 1;
+}
+
+function paintWaypoint(pen, x, y, label, isClosed) {
+  const side = Math.min(WAYPOINT, view.zoom * WAYPOINT_UNITS) * (label === STATUE ? 1.3 : 1);
+  const icon = side >= SMALLEST_ICON && image(`icon_${label}.png`);
+  if (icon) {
+    if (isClosed) pen.filter = 'grayscale(1)';
+    pen.drawImage(icon, x - side / 2, y - side / 2, side, side);
+    pen.filter = 'none';
+    return;
+  }
+  pen.beginPath();
+  pen.arc(x, y, 2, 0, 2 * Math.PI);
+  pen.fillStyle = isClosed ? '#999' : '#5cc8ff';
+  pen.fill();
+  pen.lineWidth = 1;
+  pen.strokeStyle = '#0009';
+  pen.stroke();
+}
+
+// The one to teleport to, in a ring of the same color as on the game's map.
+function paintNearest(pen, x, y) {
+  const icon = image(`icon_${waypoint.label}.png`);
+  if (icon) pen.drawImage(icon, x - WAYPOINT / 2, y - WAYPOINT / 2, WAYPOINT, WAYPOINT);
+  pen.beginPath();
+  pen.arc(x, y, 15, 0, 2 * Math.PI);
+  for (const [color, width] of [['#000a', 4.5], [guide ? GUIDE_COLORS.body : '#ece5d8', 2.5]]) {
+    pen.strokeStyle = color;
+    pen.lineWidth = width;
+    pen.stroke();
+  }
+  if (waypoint.layer?.id !== layer?.id) paintOtherLayer(pen, x + 12, y + 12);
 }
 
 function paintTarget(pen, x, y) {

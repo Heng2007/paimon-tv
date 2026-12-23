@@ -276,8 +276,10 @@ open and the game's map (M) too, marks show it on the game's map. The app never 
   Do not hide them from captures with `SetWindowDisplayAffinity`: cheats do that.
 - `overlay.refresh()` calls `travel.refresh()`, which hides them at once when the round map closes, on hide and
   when the switch is off. `travel_view()` decides that, and takes no lock.
-- The switch is `travel` in `settings.json`, the row `#travel` in Settings / Display. The round map asks
-  `waypoint()` after each look at the video or the player (`findWaypoint` in `map.js`).
+- **The round map shows all of them** (`paintWaypoints` in `map.js`), as the user asked: 822, with the game's icons, which come
+  with the downloaded map. The page gets the list once, from `prepare_map()`. Below 10 pixels an icon is a dot. After each
+  look at the video or the player it asks `waypoint()` for the one to teleport to and `closed`, the ids to draw in gray.
+- The switch for all this is `travel` in `settings.json`, the row `#travel` in Settings / Display.
 
 Limits: only the open world of Teyvat, like the rest; nothing over open sea, thick fog or where almost no
 land shows. A ring stays for about 0.05 to 0.15 s at the old place when a drag starts. Another icon or the cursor on a
@@ -295,7 +297,7 @@ The overlay has two views:
   these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
-  other thing chosen, as the user asked, and the waypoint to teleport to. It finds the player when opened or refreshed, then again as
+  other thing chosen, as the user asked, and all waypoints. It finds the player when opened or refreshed, then again as
   often as set on the glass (2 s unless changed). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
   out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
   that is the game's own feature, not ours. The user wants this to work with one
@@ -546,6 +548,8 @@ actions): no errors, names always valid, memory and handles steady.
 
 The waypoint to teleport to, on `waypoint-travel` (none of it in the running game):
 
+- All waypoints on the round map: 15 checks (each one in view is drawn at five zooms, gray ones, other layer, switch,
+  account, languages); a frame takes 0.5 ms with all in view. Random runs of 60, 60 and 40 s: no errors, memory and handles steady.
 - Real pictures of the big map: the user's one screenshot, and 17 scenes from four tutorials. By eye, every ring was on
   its icon, and locked and unlocked were told apart on all 264 icons it could read (one of them in a
   list that had popped up; 49 waypoints were not drawn, 15 could not be told).
