@@ -58,6 +58,7 @@ class Overlay:
             "clearer": lambda: self.change_darkness(-10),
             "darker": lambda: self.change_darkness(10),
             "found": lambda: self.window.evaluate_js("void gotIt()"),
+            "undo": lambda: self.window.evaluate_js("void takeBack()"),
             **{action: functools.partial(self.video_key, action) for action in config.VIDEO_KEYS},
         }
         self.window = webview.create_window(
@@ -73,8 +74,8 @@ class Overlay:
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
-            self.prepare_map, self.map_file, self.locate, self.mark_found,
-            self.set_refresh, self.set_darkness, self.set_found_key, self.show_on_map, self.view, self.choices, self.places,
+            self.prepare_map, self.map_file, self.locate, self.mark_found, self.undo_found,
+            self.set_refresh, self.set_darkness, self.set_key, self.show_on_map, self.view, self.choices, self.places,
             self.switch_account, self.add_account, self.remove_account, self.rename_account,
             self.clipboard_name, self.counts, self.set_language,
             self.paste_video, self.play_last_video, self.close_video,
@@ -94,8 +95,8 @@ class Overlay:
         self.mouse = MouseCatcher(self.window.native.browser.webview, win32.get_scale(self.hwnd))
         self.travel = Travel(self.guide, self.follower, self.travel_view)
         self.refresh()
-        self.change_key = hotkeys.listen(config.KEYS | {"found": self.settings["found_key"]},
-                                         config.REPEATABLE, self.on_hotkey, self.settings["language"])
+        self.change_key = hotkeys.listen(config.KEYS | self.map_keys(), config.REPEATABLE,
+                                         self.on_hotkey, self.settings["language"])
         threading.Thread(target=self.stay_on_top, daemon=True).start()
 
     def clear_background(self):
@@ -122,9 +123,9 @@ class Overlay:
     def on_hotkey(self, action):
         if self.hidden and action != "hide":
             return
-        if action == "found" and not self.menu_rect:
-            return  # only for the round map
-        if self.menu_rect and action not in config.VIDEO_KEYS | {"hide", "map", "found"}:
+        if action in config.MAP_KEYS and not self.menu_rect:
+            return
+        if self.menu_rect and action not in config.VIDEO_KEYS | {"hide", "map", *config.MAP_KEYS}:
             return  # the rest are for the glass
         self.actions[action]()
 
@@ -155,7 +156,7 @@ class Overlay:
             showDarkness({self.settings["tint"]}, {list(config.DARKNESS_CHOICES)});
             showAccount({json.dumps(self.account_summary())});
             showTravel({json.dumps(self.settings["travel"])});
-            showFoundKey({json.dumps(self.settings["found_key"])}, {json.dumps(config.FOUND_KEYS)});
+            showKeys({json.dumps(self.map_keys())}, {json.dumps(config.KEY_CHOICES)});
             showVideo({json.dumps(self.video_summary())});""")
 
     def account_summary(self):
@@ -321,16 +322,21 @@ class Overlay:
             config.save_settings(self.settings)
             self.update_page()
 
-    def set_found_key(self, key):
-        """The hotkey for "got it". Returns False if another app uses it already."""
-        if key not in list(config.FOUND_KEYS):
+    def map_keys(self):
+        """The hotkeys that the user can change: action -> key."""
+        return {action: self.settings[f"{action}_key"] for action in config.MAP_KEYS}
+
+    def set_key(self, action, key):
+        """Returns False if that key can't be had, such as when another app uses it."""
+        if action not in config.MAP_KEYS or key not in list(config.KEY_CHOICES):
             return False
         # Not with the overlay's lock: the hotkeys' own thread may be waiting for that.
         with self.key_lock:
-            if key != self.settings["found_key"] and not self.change_key("found", key):
+            keys = self.map_keys()
+            if key != keys[action] and (key in keys.values() or not self.change_key(action, key)):
                 return False
             with self.lock:
-                self.settings["found_key"] = key
+                self.settings[f"{action}_key"] = key
                 config.save_settings(self.settings)
         self.update_page()
         return True
@@ -362,8 +368,14 @@ class Overlay:
         return self.guide.places()
 
     @one_at_a_time
-    def mark_found(self, number, is_found):
-        result = self.guide.mark_found(number, is_found)
+    def mark_found(self, number):
+        result = self.guide.mark_found(number)
+        config.save_settings(self.settings)
+        return result
+
+    @one_at_a_time
+    def undo_found(self):
+        result = self.guide.undo_found()
         config.save_settings(self.settings)
         return result
 

@@ -19,7 +19,8 @@ KEYS = {
     "hide": "\\",
     "clearer": "-",
     "darker": "=",
-    "found": ".",       # "got it" on the round map; this one can be changed in Settings
+    "found": ".",       # "got it" on the round map
+    "undo": ",",        # and taking that back
     # The video window (paimon/video.py). These work while the map is open too.
     "play": "Down",     # play / pause
     "back": "Left",     # 5 s back
@@ -30,8 +31,10 @@ KEYS = {
 }
 REPEATABLE = {"clearer", "darker", "back", "forward", "quieter", "louder"}  # keep firing while held down
 VIDEO_KEYS = {"play", "back", "forward", "quieter", "louder", "fill"}
-# What "found" can be, as on a keyboard. No numbers: Alt and a number is an attack in the game.
-FOUND_KEYS = "QWERTYUIOPASDFGHJKL;ZXCVBNM,./"
+# These work only while the round map is open, and the user can change them in Settings.
+MAP_KEYS = ("found", "undo")
+# To what, as on a keyboard. No numbers: Alt and a number is an attack in the game.
+KEY_CHOICES = "QWERTYUIOPASDFGHJKL;ZXCVBNM,./"
 
 MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
@@ -51,11 +54,11 @@ VIDEO_SIZE = (640, 400)  # the video window's first size, before the user change
 # video_url and video_rect: the last video link, and where its window was.
 # follow: show the video's character on the round map.
 # travel: show the waypoints on the round map, and mark the one to teleport to on the game's too, see travel.py.
-# found_key: one of FOUND_KEYS.
+# found_key and undo_key: the user's own MAP_KEYS.
 DEFAULTS = {"tint": 30, "rect": None, "refresh": 2, "showing": "oculi", "only": {},
             "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None,
             "video_url": None, "video_rect": None, "follow": True, "travel": True,
-            "found_key": KEYS["found"]}
+            "found_key": KEYS["found"], "undo_key": KEYS["undo"]}
 MAX_ACCOUNTS = 10
 MAX_NAME = 20  # characters in the name of an account
 
@@ -75,8 +78,13 @@ def load_settings():
         settings["account"] = 0
     if not isinstance(settings["only"], dict):
         settings["only"] = {}
-    if not isinstance(settings["found_key"], str) or settings["found_key"] not in list(FOUND_KEYS):
-        settings["found_key"] = KEYS["found"]
+    used = []
+    for action in MAP_KEYS:
+        key = settings[f"{action}_key"]
+        if key not in list(KEY_CHOICES) or key in used:
+            key = next(KEYS[a] for a in (action, *MAP_KEYS) if KEYS[a] not in used)
+        settings[f"{action}_key"] = key
+        used.append(key)
     if settings["language"] not in strings.LANGUAGES:  # first run
         settings["language"] = "zh" if win32.windows_is_chinese() else "en"
     return settings

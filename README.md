@@ -95,14 +95,15 @@ after a game update that changes the map. Your settings and lists are kept when 
 4. If it can't find you, open the game's map (<kbd>M</kbd>) for a moment. It can find you there too.
 
 In **Settings** (the gear) you can change the account, how often the map refreshes, how dark the
-menu is, the key for Got it, and the language.
+menu is, the keys for Got it and Undo, and the language.
 
 ### Hotkeys
 
 | Keys | What they do |
 |---|---|
 | <kbd>Alt</kbd> + <kbd>`</kbd> | Open the round map / back to the menu |
-| <kbd>Alt</kbd> + <kbd>.</kbd> | Got it: mark what the round map points to, and show the next one. You can pick another key in **Settings > Keys** |
+| <kbd>Alt</kbd> + <kbd>.</kbd> | Got it: mark what the round map points to, and show the next one |
+| <kbd>Alt</kbd> + <kbd>,</kbd> | Undo the last Got it, then the one before, and so on |
 | <kbd>Alt</kbd> + <kbd>\\</kbd> | Hide / show everything |
 | <kbd>Alt</kbd> + <kbd>↑</kbd> | Lock / unlock the menu. When locked, clicks go to the game |
 | <kbd>Alt</kbd> + <kbd>-</kbd> / <kbd>=</kbd> | Make the menu clearer / darker |
@@ -110,6 +111,8 @@ menu is, the key for Got it, and the language.
 | <kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd> | Video: 5 seconds back / forward |
 | <kbd>Alt</kbd> + <kbd>[</kbd> / <kbd>]</kbd> | Video: volume down / up |
 | <kbd>Alt</kbd> + <kbd>'</kbd> | Video: fill the window |
+
+You can pick other keys for Got it and Undo in **Settings > Keys**.
 
 ## What it can't do
 

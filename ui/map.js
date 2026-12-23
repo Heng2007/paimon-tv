@@ -23,7 +23,7 @@ const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
 let player = null, layer = null, target = null, // layer: underground or underwater, or null
-  lastFound = null, busy = false;
+  busy = false;
 let guide = null;       // the video's character, see followVideoCharacter
 let waypoints = [];     // all of them: [id, label, x, y, layer]
 let waypoint = null;    // the one to teleport to, see findWaypoint
@@ -36,12 +36,13 @@ let misses = 0;         // automatic refreshes in a row that did not find the pl
 let spots = null;       // every spot of what was picked, shown once the user zooms; null = not asked yet
 let showingAll = false; // the user zoomed
 let saying = [''];      // the message shown: a key of strings.js and its values
+const BRIEF = ['gotIt', 'undone']; // what the hotkeys say; these go by themselves
 
 // Messages are kept as keys, so that they change with the language.
 function say(key, ...values) {
   saying = [key || '', ...values];
   message.textContent = key ? t(key, ...values) : '';
-  message.classList.toggle('low', key === 'gotIt'); // it is no reason to cover the player
+  message.classList.toggle('low', BRIEF.includes(key)); // no reason to cover the player
 }
 
 function showNames() {
@@ -176,16 +177,16 @@ function showRefresh(seconds, choices) {
 }
 
 function show(result) {
-  if (result.error || saying[0] !== 'gotIt') say(result.error); // that one goes by itself
+  if (result.error || !BRIEF.includes(saying[0])) say(result.error);
   lost = !!result.error;
   misses = 0;
   if (!result.error) {
     ({ player, layer, target } = result);
+    undo.hidden = !result.canUndo;
     if (!target) say('nothingLeft');
     if (following) center();
   }
   showNames();
-  undo.hidden = !lastFound;
   draw();
   findWaypoint();
 }
@@ -202,23 +203,37 @@ function center() {
   view = { x: player.x, y: player.y, zoom: clampZoom(zoom) };
 }
 
-async function markFound(number, isFound) {
-  if (busy || !player || !number) return;
-  lastFound = isFound ? number : null;
+async function markFound() {
+  if (busy || !player || !target) return;
+  const thing = target;
+  await showNext(pywebview.api.mark_found(thing.id));
+  return thing;
+}
+
+// Takes back the last one, then the one before it, and so on. Returns which.
+async function undoFound() {
+  if (busy || !player || undo.hidden) return;
+  return (await showNext(pywebview.api.undo_found())).undone;
+}
+
+async function showNext(answer) {
   following = true;
   showingAll = false;
   spots = null;
-  show(await pywebview.api.mark_found(number, isFound));
+  const result = await answer;
+  show(result);
+  return result;
 }
 
-// The hotkey for the button with the tick. The mouse is elsewhere then, so it says what it did.
-async function gotIt() {
-  if (busy || !player || !target) return;
-  const taken = target;
-  await markFound(taken.id, true);
-  if (saying[0] && saying[0] !== 'gotIt') return; // nothing is left, or it went wrong
-  say('gotIt', taken);
-  setTimeout(() => { if (saying[1] === taken) say(); }, 2000);
+// The hotkeys for these two. The mouse is elsewhere then, so they say what they did.
+const gotIt = async () => sayBriefly('gotIt', await markFound());
+const takeBack = async () => sayBriefly('undone', await undoFound());
+
+function sayBriefly(key, thing) {
+  // Not over another message: nothing is left, or it went wrong.
+  if (!thing || saying[0] && !BRIEF.includes(saying[0])) return;
+  say(key, thing);
+  setTimeout(() => { if (saying[1] === thing) say(); }, 2000);
 }
 
 // Zooming shows every spot of the specialty or ore, not just the closest.
@@ -494,6 +509,6 @@ for (const button of document.querySelectorAll('#kinds button')) {
 }
 document.getElementById('back').onclick = () => pywebview.api.close_map();
 document.getElementById('refresh').onclick = refresh;
-document.getElementById('found').onclick = () => markFound(target?.id, true);
-undo.onclick = () => markFound(lastFound, false);
+document.getElementById('found').onclick = markFound;
+undo.onclick = undoFound;
 undo.hidden = true;

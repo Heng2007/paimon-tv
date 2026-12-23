@@ -5,6 +5,13 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 17:30 - The waypoints merged into main
+- All waypoints on the round map, and the ring that shows on the game's own map where to teleport, are now part of the main version, next to the hotkeys for "got it" and undo.
+
+### 17:15 - A hotkey for undo
+- Alt+, takes back the last "got it", like the undo button, and the map says what came back. It can be changed in Settings, Keys, like the one for "got it": click its line, then the new key.
+- Undo, with the key or the button, now goes back through everything you marked since the app started, not only the last one, and also after you switched to another kind of thing.
+
 ### 17:05 - A hotkey for "got it"
 - Alt+. marks what the round map points to as "got it" and shows the next one, like the button with the tick, but without the mouse. The map says what was marked for two seconds; the undo button still takes it back.
 - New section "Keys" in Settings: click another key on the drawn keyboard to use that one with Alt. If another app already has it, the page says so and the old key stays.

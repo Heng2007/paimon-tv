@@ -277,7 +277,7 @@ changes, finding it again can take from 20 s to more than 40 s.
 
 ## The waypoint to teleport to
 
-Made on `waypoint-travel` on 2026-12-23. User story: when following a video, the user did not know which
+Made on `waypoint-travel` and merged into `main` on 2026-12-23, at the user's request. User story: when following a video, the user did not know which
 waypoint to take, and had to compare the game's map with the round map. Now, while the round map is
 open and the game's map (M) too, marks show it on the game's map. The app never clicks or teleports.
 
@@ -321,7 +321,7 @@ The overlay has two views:
   find, and in the corner, like the game's UID, the name of the account in use with a
   **Data** button (see "Names of accounts, and the Data page"). A gear opens Settings
   with the accounts, the language, how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
-  these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
+  these), the darkness, the waypoints, and the keys for "got it" and undo. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
   other thing chosen, as the user asked, and all waypoints. It finds the player when opened or refreshed, then again as
@@ -383,11 +383,12 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
 - New hotkey: add the key to `KEYS` in `config.py` and the action to
   `self.actions` in `overlay.py`, under the same name.
-- The hotkey for "got it" (`found`) is the only one that the user can change (`found_key` in `settings.json`,
-  `ui/keys.js`, Settings / Keys). It starts as Alt+. because the game is not known to use that key: the game may still notice
-  a key that we take. Numbers can't be picked, as Alt and a number is an attack in the game. Only the hotkeys' own
-  thread can register another key, so `change()` in `hotkeys.py` sends it a message and waits. Never call that
-  with the overlay's lock held: that thread may be waiting for the lock (`set_found_key` in `overlay.py`).
+- The hotkeys for "got it" and undo (`MAP_KEYS`) are the only ones that the user can change (`found_key` and `undo_key` in
+  `settings.json`, `ui/keys.js`, Settings / Keys). They start as Alt+. and Alt+, because the game is not known to use those
+  keys: the game may still notice a key that we take. Numbers can't be picked, as Alt and a number is an attack in the game.
+  Only the hotkeys' own thread can register another key, so `change()` in `hotkeys.py` sends it a message and waits. Never
+  call that with the overlay's lock held: that thread may be waiting for the lock (`set_key` in `overlay.py`).
+- Undo: `Guide.marked` has every "got it" since the start, of any kind, for the account in use. `undo_found()` takes back the last.
 - Glass: `win32.make_glass` plus a black form background makes the window
   transparent, and `ui/style.css` paints the dark glass. Anything the page does not
   paint shows the game, so text needs its own contrast over bright and dark scenes.
@@ -586,13 +587,18 @@ and with every file marked as downloaded. The tests replaced only `main.py` by a
 zip, and the `.bat` in a new user profile were started up to the message that a copy is running already.
 Data saved by the package was read by the Python version.
 
-The hotkey for "got it", on the invisible desktop: 34 checks (marks what shows, message, undo, five presses at
+The hotkeys for "got it" and undo, on the invisible desktop: 44 checks (marks what shows, message, undo of several and of
+other kinds, another account in between, five presses at
 once, not on the glass or while hidden, ores, unknown place, changing it, a key that another app has, 30 changes at once,
 both languages from 240x135 to 1920x1032), and the real `RegisterHotKey` with keys that no keyboard has (F13 to F16): changed,
-refused, 3,000 changes in a row, 6 threads at once. Stress: 2,873 random clicks and hotkeys with it, no errors, memory and
+refused, 3,000 changes in a row, 6 threads at once. Stress: 2,873 and 2,615 random clicks and hotkeys with them, no errors, memory and
 handles steady. The older 76, 40, 39, 28, 17 and 7 checks pass.
 
-The waypoint to teleport to, on `waypoint-travel` (none of it in the running game):
+Merged with the hotkeys, all of it was tested again: every set on this page that runs in the app, 180 more made views of the big map
+(no ring at a wrong place), drags, random runs of 60, 170 and 220 s with the hotkeys and a moving big map, and the packaged app
+with the hotkey, waypoint and page checks.
+
+The waypoint to teleport to (none of it in the running game):
 
 - All waypoints on the round map: 15 checks (each one in view is drawn at five zooms, gray ones, other layer, switch,
   account, languages); a frame takes 0.5 ms with all in view. Random runs of 60, 60 and 40 s: no errors, memory and handles steady.
@@ -619,7 +625,7 @@ The waypoint to teleport to, on `waypoint-travel` (none of it in the running gam
 
 - The waypoint marks in the running game: how the map looks at the farthest zoom, undiscovered regions, the icons
   while the map opens, and what the game itself does meanwhile. Also Windows display scaling.
-- The hotkey for "got it" in the running game.
+- The hotkeys for "got it" and undo in the running game.
 - The packaged app on a PC without Python, on Windows 10, and with other antivirus programs.
 - The Genshin look in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
 - The video's character in the real game, next to the player's own arrow, and what it

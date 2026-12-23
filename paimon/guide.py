@@ -36,6 +36,7 @@ class Guide:
         self.locator = Locator(self.world)
         self.big_map = BigMap(self.world, self.locator)
         self.skipped = set()  # ids passed over with "got it" that will be back next time
+        self.marked = []  # ids of every "got it" on this account since the start, for undo
         self.player = None  # x, y, heading, layer
         self.lock = threading.Lock()
         self.last_full_search = 0
@@ -110,6 +111,7 @@ class Guide:
     def switch_account(self):
         """Skipped things are skipped by the player who skipped them."""
         self.skipped.clear()
+        self.marked.clear()
 
     def choices(self, kind, on_progress):
         """What the player can pick of a kind: {"regions", "labels", "only"} or {"error": ...}."""
@@ -160,18 +162,25 @@ class Guide:
         kind, only, done = self.chosen()
         return self.world.places(kind, only, done) if kind in PICKABLE else []
 
-    def mark_found(self, number, is_found):
-        if self.settings["showing"] in ONCE:
-            found = config.found(self.settings)
-            if is_found and number not in found:
-                found.append(number)
-            elif not is_found and number in found:
-                found.remove(number)
-        elif is_found:
+    def mark_found(self, number):
+        if self.settings["showing"] not in ONCE:
             self.skipped.add(number)
-        else:
-            self.skipped.discard(number)
+        elif number not in config.found(self.settings):
+            config.found(self.settings).append(number)
+        if number not in self.marked:
+            self.marked.append(number)
         return self.view()
+
+    def undo_found(self):
+        """Take back the last "got it", also of another kind than what shows now."""
+        if not self.marked:
+            return self.view()
+        number = self.marked.pop()
+        self.skipped.discard(number)
+        found = config.found(self.settings)
+        if number in found:
+            found.remove(number)
+        return self.view() | {"undone": self.world.find(number)}
 
     def view(self):
         """The player at the last known position, and the nearest thing chosen."""
@@ -180,6 +189,7 @@ class Guide:
         x, y, heading = (float(n) for n in self.player[:3])
         return {"player": {"x": x, "y": y, "heading": heading},
                 "layer": self.world.layers.get(self.player[3]),  # None on the surface
+                "canUndo": bool(self.marked),
                 "target": self.target()}
 
     def target(self):
