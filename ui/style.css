@@ -767,21 +767,43 @@ kbd + kbd {
   display: none;
 }
 
-/* The name of what the pin shows, with the buttons while the mouse is on the map. */
+/* The name of what the pin shows, and under it that of the waypoint, with the buttons
+   while the mouse is on the map. */
 #map-name {
   display: none;
   bottom: 42px;
   max-width: 60%;
-  overflow: hidden;
   padding: 1px 10px;
   border-radius: 10px;
   font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: center;
   transform: translateX(-50%);
 }
 
-#map:hover #map-name:not(:empty) {
+#map-name span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#map-name span:last-child {
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+#map-name span:last-child:not(:empty)::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 5px 1px 0;
+  border: 1.5px solid #ece5d8;
+  background: #2f7fd0;
+  transform: rotate(45deg);
+}
+
+#map:hover #map-name:has(span:not(:empty)) {
   display: block;
 }
 

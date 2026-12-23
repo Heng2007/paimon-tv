@@ -133,6 +133,7 @@ class Follower:
         self.locator = Locator(guide.world, guide.locator.coarse)
         self.big_map = BigMap(guide.world, self.locator, guide.big_map)
         self.lock = threading.Lock()
+        self.looked = 0  # when follow() last ended
         self.scales = {}  # page -> how much its minimap is enlarged, once a match has shown it
         self.forget(None)
 
@@ -174,7 +175,12 @@ class Follower:
                 self.look(self.read(seen["image"], seen["height"]))
             return self.view()
         finally:
+            self.looked = time.monotonic()
             self.lock.release()
+
+    def is_on(self):
+        """Whether there is a video to follow, and the user wants that."""
+        return self.video.showing and self.video.settings["follow"]
 
     def view(self):
         if not self.spot:

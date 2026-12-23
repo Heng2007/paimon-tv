@@ -287,7 +287,11 @@ class WorldMap:
         left = self.places(kind, only, done)
         if not left:
             return None
-        number, label, px, py, layer = min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2)
+        return self.describe(min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2))
+
+    def describe(self, place):
+        """One of places(), in the way that the page wants it."""
+        number, label, x, y, layer = place
         names = self.names(label)
         return {"id": number, "label": label, "name": names["en"], "names": names,
-                "x": px, "y": py, "layer": self.layers.get(layer)}
+                "x": x, "y": y, "layer": self.layers.get(layer)}

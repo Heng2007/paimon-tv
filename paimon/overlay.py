@@ -20,6 +20,7 @@ from .blur import Blur
 from .follow import Follower
 from .guide import Guide
 from .mouse import MouseCatcher
+from .travel import Travel
 from .video import VideoWindow, check_link
 
 
@@ -37,7 +38,7 @@ def one_at_a_time(method):
 class Overlay:
     def __init__(self):
         self.settings = config.load_settings()
-        self.locked = self.hidden = False
+        self.locked = self.hidden = self.closing = False
         self.hwnd = None
         self.lock = threading.RLock()
         self.drag_start = None
@@ -45,6 +46,7 @@ class Overlay:
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
         self.mouse = None
         self.blur = None
+        self.travel = None
         self.guide = Guide(self.settings)
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
@@ -73,7 +75,7 @@ class Overlay:
             self.switch_account, self.add_account, self.remove_account, self.rename_account,
             self.clipboard_name, self.counts, self.set_language,
             self.paste_video, self.play_last_video, self.close_video,
-            self.toggle_follow, self.follow_video)
+            self.toggle_follow, self.follow_video, self.toggle_travel, self.waypoint)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -87,6 +89,7 @@ class Overlay:
         win32.make_untouchable(self.hwnd)
         self.blur = Blur()
         self.mouse = MouseCatcher(self.window.native.browser.webview, win32.get_scale(self.hwnd))
+        self.travel = Travel(self.guide, self.follower, self.travel_view)
         self.refresh()
         hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey, self.settings["language"])
         threading.Thread(target=self.stay_on_top, daemon=True).start()
@@ -108,6 +111,9 @@ class Overlay:
         if self.video.showing:
             self.settings["video_rect"] = win32.get_rect(self.video.hwnd) or self.settings["video_rect"]
         config.save_settings(self.settings)
+        self.closing = True
+        if self.travel:
+            self.travel.refresh()
 
     def on_hotkey(self, action):
         if self.hidden and action != "hide":
@@ -119,6 +125,7 @@ class Overlay:
     @one_at_a_time
     def refresh(self):
         """Put the overlay on top, the mouse catcher exactly over it, the blur under it."""
+        self.travel.refresh()
         if self.hidden:
             self.mouse.place(None, False)
             self.blur.place(None)
@@ -141,6 +148,7 @@ class Overlay:
             showRefresh({self.settings["refresh"]}, {list(config.REFRESH_CHOICES)});
             showDarkness({self.settings["tint"]}, {list(config.DARKNESS_CHOICES)});
             showAccount({json.dumps(self.account_summary())});
+            showTravel({json.dumps(self.settings["travel"])});
             showVideo({json.dumps(self.video_summary())});""")
 
     def account_summary(self):
@@ -274,6 +282,24 @@ class Overlay:
             windows.append(self.video.hwnd)
         return [rect for rect in map(win32.get_rect, windows) if rect]
 
+    # -- the waypoint to teleport to --
+    def travel_view(self):
+        """For travel.py: the monitor and our windows, or None while nobody wants marks."""
+        if self.closing or self.hidden or not self.menu_rect or not self.settings["travel"]:
+            return None
+        return win32.get_monitor(self.hwnd, with_taskbar=True), self.our_windows()
+
+    def waypoint(self):
+        """For the round map: the one to teleport to, or None."""
+        return self.travel.nearest()
+
+    @one_at_a_time
+    def toggle_travel(self):
+        self.settings["travel"] = not self.settings["travel"]
+        config.save_settings(self.settings)
+        self.travel.refresh()
+        self.update_page()
+
     @one_at_a_time
     def set_refresh(self, seconds):
         if seconds in config.REFRESH_CHOICES:
@@ -366,6 +392,7 @@ class Overlay:
     def use_account(self, index):
         self.settings["account"] = index
         self.guide.switch_account()
+        self.travel.forget()
         config.save_settings(self.settings)
         self.update_page()
 
@@ -383,6 +410,7 @@ class Overlay:
     def open_video(self, url, problem):
         if url:
             try:
+                self.follower.looked = 0  # what it knows is of the video before
                 self.video.open(url)
                 problem = ""
             except Exception as error:  # e.g. WebView2 could not make the window
@@ -409,7 +437,7 @@ class Overlay:
         """
         if self.hidden or not self.menu_rect:
             return {"unchanged": True}  # nobody is looking at the map
-        if not self.settings["follow"] or not self.video.showing:
+        if not self.follower.is_on():
             return {"video": None}
         return self.follower.follow()
 

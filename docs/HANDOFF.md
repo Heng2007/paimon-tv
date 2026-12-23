@@ -232,7 +232,8 @@ in a screenshot; the player's own stays blue. `paimon/follow.py` does it:
 - One zoom of the whole map per look, 2 s apart, and slower each round without
   success (up to 32 s). It does nothing while the picture is the same (paused), or the
   overlay is hidden or the round map closed. It runs without the overlay's lock.
-- It needs the player's own position, since the round map is drawn around that.
+- The round map is drawn around the player, so the arrow only shows there once their place is
+  known. The video is followed without that too, for the waypoint (next section).
 - The view moves to fit the arrow only while it follows the player (`following` in `map.js`).
   Once the user zooms or drags, for example to see every spot of a specialty, it stays.
 - The three minimap zooms (`ZOOMS`) and leaving out white icons are shared with the
@@ -247,6 +248,42 @@ character does not work; open sea and plain sand stay unsure; standing still on 
 match stays unsure until the character moves. In a compilation where the minimap's size
 changes, finding it again can take from 20 s to more than 40 s.
 
+## The waypoint to teleport to
+
+Made on `waypoint-travel` on 2026-12-23. User story: when following a video, the user did not know which
+waypoint to take, and had to compare the game's map with the round map. Now, while the round map is
+open and the game's map (M) too, marks show it on the game's map. The app never clicks or teleports.
+
+- **Where to** (`Travel.destination`): the video's character while it is followed and known; else the
+  target of the round map. If the character is lost for 3 s, nothing shows.
+- **Which one** (`rank`): the closest of `WAYPOINTS` (statues, teleport waypoints, domains). One in
+  another cave counts as twice as far and 100 units more. Up to two others get a thin ring,
+  unless much further. Locked ones and those that do not show are left out once seen on the map,
+  until the app closes or the account is switched. So a far one may still be locked: it
+  shows when the user drags there, and the ring moves on.
+- **Watching** (`paimon/travel.py`, a thread of its own, without the overlay's lock): while the minimap's arrow
+  is there, only 40x40 pixels are read, 4 times a second. Without it, a small copy of the screen, to see
+  whether a new picture stands still, as the big map does. Only then is it matched (`bigmap.py`).
+- **Never at a wrong place**: a ring only shows while the picture is the one that was matched. `moved` compares small
+  blocks, and leaves out our own windows. A cursor or a side panel is no move. The arrow at the
+  edge stays during a drag, as it need not be exact, and is worked out twice a second.
+- **The icons** (`paimon/icons.py`): HoYoverse's coordinates are up to 13 units off (half are 4 or more), so the ring
+  goes around the icon found on the screen. It is recognized by simple shapes drawn for this app, and is
+  gray when locked. They are looked at again after 0.5 s, in case they appear later than the map, and every
+  3 s while a better waypoint does not show (a panel may hide it).
+- **The marks** (`paimon/marks.py`): one small window each, only a picture (`UpdateLayeredWindow`), click-through, never
+  active, on top. They show in screen captures: `Travel` leaves out the places of its own marks.
+  Do not hide them from captures with `SetWindowDisplayAffinity`: cheats do that.
+- `overlay.refresh()` calls `travel.refresh()`, which hides them at once when the round map closes, on hide and
+  when the switch is off. `travel_view()` decides that, and takes no lock.
+- The switch is `travel` in `settings.json`, the row `#travel` in Settings / Display. The round map asks
+  `waypoint()` after each look at the video or the player (`findWaypoint` in `map.js`).
+
+Limits: only the open world of Teyvat, like the rest; nothing over open sea, thick fog or where almost no
+land shows. A ring stays for about 0.05 to 0.15 s at the old place when a drag starts. Another icon or the cursor on a
+waypoint that was never seen before can make it take the next best one. "Closest" is
+as the crow flies, not the way on foot.
+
 ## Where things stand
 
 The overlay has two views:
@@ -258,7 +295,7 @@ The overlay has two views:
   these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
-  other thing chosen, as the user asked. It finds the player when opened or refreshed, then again as
+  other thing chosen, as the user asked, and the waypoint to teleport to. It finds the player when opened or refreshed, then again as
   often as set on the glass (2 s unless changed). Buttons show with the mouse on the circle: refresh, got it, undo, zoom
   out, back, zoom in. Drag pans. In the game, the player holds Alt to get a cursor;
   that is the game's own feature, not ours. The user wants this to work with one
@@ -296,6 +333,9 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/blur.py` | The blurred window under the glass. |
 | `paimon/gamefont.py` | Finds the game's font in the installed game. |
 | `paimon/follow.py` | Finds the video's character from the minimap in the video. |
+| `paimon/travel.py` | Finds the waypoint to teleport to, and where it is on the game's big map. |
+| `paimon/icons.py` | Recognizes the waypoint icons there, and whether they are locked. |
+| `paimon/marks.py` | The rings and arrows drawn over the game's map. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
@@ -504,9 +544,31 @@ downloads, restart), both pages with full counts from 240x135 to 1920x1032, and 
 and video, 40 slider and 39 picking checks. Three random runs on these pages (1,991, 2,649 and 1,610
 actions): no errors, names always valid, memory and handles steady.
 
+The waypoint to teleport to, on `waypoint-travel` (none of it in the running game):
+
+- Real pictures of the big map: the user's one screenshot, and 17 scenes from four tutorials. By eye, every ring was on
+  its icon, and locked and unlocked were told apart on all 264 icons it could read (one of them in a
+  list that had popped up; 49 waypoints were not drawn, 15 could not be told).
+- 970 made views (all regions, zoom 0.4 to 2.6, fog, letters, other icons, our windows on it, screens from
+  1280x720 to 3440x1440): ring on the right waypoint 513, on the second or third best 5, arrow at the edge 418,
+  only a thin ring 7, nothing 27, at a wrong place 0. At most 1 pixel off.
+- Dragged and zoomed for about 10 minutes in all, fast, slow and with a swing: gone after 0.05 to 0.17 s (once
+  0.25), back 0.25 s after it stands still (0.4 at most), never wrong while it stood still. The same
+  with the drags, a zoom and the closing of the map in the tutorials.
+- After M it shows 0.4 to 0.6 s after the map stands still; 0.9 s if the map was open before the round map.
+- In the app on the invisible desktop: 30 checks (hide, lock, map closed, switch, saving, accounts, video lost
+  or closed, closing, window styles, never active) and 19 of the setting and the round map in both
+  languages at three sizes. That clicks go through was checked on the real screen with a 4x4 pixel mark.
+- All earlier sets pass (76, 40, 39, 7, 28, 17, 20 and 15 checks) and their random runs. Eleven random runs
+  with a map that opens, closes, moves and zooms: no errors, no ring wrong for longer than 0.08 s, gone
+  within 0.02 s when not wanted, the overlay's lock never waited for longer than 0.2 s, memory, handles, GDI objects and threads steady.
+- Cost, share of one core, on top of the rest: 1 to 2% in play, 3 to 6% in menus and scenes, 7 to 10% with the big map
+  open, 25 to 30% while it is dragged, nothing with the round map closed.
 
 ## Not tested yet
 
+- The waypoint marks in the running game: how the map looks at the farthest zoom, undiscovered regions, the icons
+  while the map opens, and what the game itself does meanwhile. Also Windows display scaling.
 - The Genshin look in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
 - The video's character in the real game, next to the player's own arrow, and what it
   costs there.

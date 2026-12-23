@@ -2,7 +2,7 @@
 
 It shows far more than the minimap, so it works where the minimap has too little
 to go on. Matching uses SIFT keypoints: small distinctive details that can be
-recognized at any zoom.
+recognized at any zoom. travel.py uses the same to mark waypoints on that map.
 """
 import threading
 

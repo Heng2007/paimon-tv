@@ -4,6 +4,7 @@ import collections
 import threading
 import time
 
+import cv2
 import numpy as np
 
 from . import config, win32
@@ -79,6 +80,13 @@ class Guide:
             return {"error": UNKNOWN}
         self.player = spot
         return self.view()
+
+    def sees_minimap(self, monitor):
+        """Whether the player arrow is where the minimap has it. Cheap."""
+        left, top, right, bottom = minimap_area(monitor)
+        edge = round((right - left) * 0.4)
+        arrow = self.capture([left + edge, top + edge, right - edge, bottom - edge])
+        return self.locator.heading(cv2.resize(arrow, (40, 40), interpolation=cv2.INTER_AREA)) is not None
 
     @staticmethod
     def capture(area):
@@ -169,7 +177,13 @@ class Guide:
         if not self.player:
             return {"error": UNKNOWN}
         x, y, heading = (float(n) for n in self.player[:3])
-        kind, only, done = self.chosen()
         return {"player": {"x": x, "y": y, "heading": heading},
                 "layer": self.world.layers.get(self.player[3]),  # None on the surface
-                "target": self.world.nearest(kind, only, x, y, done)}
+                "target": self.target()}
+
+    def target(self):
+        """The nearest thing chosen, or None."""
+        if not self.player:
+            return None
+        kind, only, done = self.chosen()
+        return self.world.nearest(kind, only, *self.player[:2], done)

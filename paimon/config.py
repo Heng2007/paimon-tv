@@ -47,9 +47,10 @@ VIDEO_SIZE = (640, 400)  # the video window's first size, before the user change
 # language: "en" or "zh", see strings.py. None until chosen: then it follows Windows.
 # video_url and video_rect: the last video link, and where its window was.
 # follow: show the video's character on the round map.
+# travel: mark the waypoint to teleport to, on the game's map and the round map, see travel.py.
 DEFAULTS = {"tint": 30, "rect": None, "refresh": 2, "showing": "oculi", "only": {},
             "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None,
-            "video_url": None, "video_rect": None, "follow": True}
+            "video_url": None, "video_rect": None, "follow": True, "travel": True}
 MAX_ACCOUNTS = 10
 MAX_NAME = 20  # characters in the name of an account
 

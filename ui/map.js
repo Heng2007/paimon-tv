@@ -14,13 +14,15 @@ const map = document.getElementById('map');
 const canvas = document.getElementById('map-view');
 const message = document.getElementById('map-message');
 const undo = document.getElementById('undo');
-const targetName = document.getElementById('map-name');
+const [targetName, waypointName] = document.querySelectorAll('#map-name span');
+const travel = document.getElementById('travel');
 const images = {};      // file name -> Image, or null if there is none
 let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
 let player = null, layer = null, target = null, // layer: underground or underwater, or null
   lastFound = null, busy = false;
 let guide = null;       // the video's character, see followVideoCharacter
+let waypoint = null;    // the one to teleport to, see findWaypoint
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
@@ -35,18 +37,20 @@ function say(key, ...values) {
   message.textContent = key ? t(key, ...values) : '';
 }
 
-function showTargetName() {
-  targetName.textContent = target ? target.names?.[language] || target.name : '';
+function showNames() {
+  const name = thing => thing ? thing.names?.[language] || thing.name : '';
+  targetName.textContent = name(target);
+  waypointName.textContent = waypoint?.id === target?.id ? '' : name(waypoint);
 }
 
-languageListeners.push(() => { say(...saying); showTargetName(); });
+languageListeners.push(() => { say(...saying); showNames(); });
 
 // size: diameter in real screen pixels.
 function showMap(size) {
   endSlide();
   root.style.setProperty('--circle', size / devicePixelRatio + 'px');
   root.classList.add('show-map');
-  guide = null; // the video may have been closed
+  guide = waypoint = null; // the video may have been closed
   refresh();
 }
 
@@ -108,18 +112,40 @@ async function refreshQuietly() {
 // since both search the map.
 let askingVideo = false;
 async function followVideoCharacter() {
-  if (askingVideo || busy || !player || !root.classList.contains('show-map')) return;
+  if (askingVideo || busy || !origin || !root.classList.contains('show-map')) return;
   askingVideo = true;
   try {
     const result = await pywebview.api.follow_video();
     if (result.unchanged || !result.video && !guide) return;
     guide = result.video;
-    if (following) center();
+    if (following && player) center();
     draw();
   } finally {
     askingVideo = false;
+    findWaypoint();
   }
 }
+
+// The waypoint closest to the video's character, or else to the pin, see paimon/travel.py.
+let askingWaypoint = false;
+async function findWaypoint() {
+  if (askingWaypoint) return;
+  askingWaypoint = true;
+  try {
+    const found = await pywebview.api.waypoint();
+    if (found?.id === waypoint?.id) return;
+    waypoint = found;
+    showNames();
+    draw();
+  } finally {
+    askingWaypoint = false;
+  }
+}
+
+function showTravel(on) {
+  travel.setAttribute('aria-pressed', on);
+}
+travel.onclick = () => pywebview.api.toggle_travel();
 
 // ---- How often, chosen in Settings ----
 const refreshSlider = makeSlider(document.getElementById('refresh-setting'), {
@@ -147,9 +173,10 @@ function show(result) {
     if (!target) say('nothingLeft');
     if (following) center();
   }
-  showTargetName();
+  showNames();
   undo.hidden = !lastFound;
   draw();
+  findWaypoint();
 }
 
 // The player in the middle, zoomed so the target fits too, and the video's character
@@ -239,6 +266,7 @@ function paint() {
     if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
   }
   if (showingAll && spots) paintSpots(pen, toScreen, width, height);
+  if (waypoint && waypoint.id !== target?.id) paintWaypoint(pen, ...toScreen(waypoint.x, waypoint.y));
   if (target) paintTarget(pen, ...toScreen(target.x, target.y));
   if (guide) paintGuide(pen, ...toScreen(guide.x, guide.y), width / 2);
   paintArrow(pen, ...toScreen(player.x, player.y), player.heading, lost, PLAYER_COLORS);
@@ -293,6 +321,21 @@ function paintSpots(pen, toScreen, width, height) {
     if (icon) pen.drawImage(icon, x - size + 1, y - size + 1, 2 * size - 2, 2 * size - 2);
   }
   pen.globalAlpha = 1;
+}
+
+// Smaller than the pin. Drawn for this app, like the "gate" in index.html.
+function paintWaypoint(pen, x, y) {
+  const diamond = (half, color) => {
+    pen.beginPath();
+    for (const [dx, dy] of [[0, -half], [half, 0], [0, half], [-half, 0]]) pen.lineTo(x + dx, y + dy);
+    pen.closePath();
+    pen.fillStyle = color;
+    pen.fill();
+  };
+  diamond(10, '#2b3140');
+  diamond(8, '#ece5d8');
+  diamond(4.5, '#2f7fd0');
+  if (waypoint.layer?.id !== layer?.id) paintOtherLayer(pen, x + 9, y + 9);
 }
 
 function paintTarget(pen, x, y) {

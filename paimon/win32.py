@@ -24,6 +24,11 @@ class WINDOWCOMPOSITIONATTRIBDATA(ctypes.Structure):
     _fields_ = [("Attrib", ctypes.c_int), ("pvData", ctypes.c_void_p), ("cbData", ctypes.c_size_t)]
 
 
+class BLENDFUNCTION(ctypes.Structure):
+    _fields_ = [("BlendOp", wintypes.BYTE), ("BlendFlags", wintypes.BYTE),
+                ("SourceConstantAlpha", wintypes.BYTE), ("AlphaFormat", wintypes.BYTE)]
+
+
 class MONITORINFO(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
                 ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
@@ -98,6 +103,13 @@ gdi32.CreateDIBSection.restype = wintypes.HANDLE
 gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HANDLE]
 gdi32.SelectObject.restype = wintypes.HANDLE
 gdi32.BitBlt.argtypes = [wintypes.HDC] + [ctypes.c_int] * 4 + [wintypes.HDC] + [ctypes.c_int] * 2 + [wintypes.DWORD]
+gdi32.StretchBlt.argtypes = [
+    wintypes.HDC] + [ctypes.c_int] * 4 + [wintypes.HDC] + [ctypes.c_int] * 4 + [wintypes.DWORD]
+gdi32.SetStretchBltMode.argtypes = [wintypes.HDC, ctypes.c_int]
+user32.UpdateLayeredWindow.argtypes = [
+    wintypes.HWND, wintypes.HDC, ctypes.POINTER(wintypes.POINT), ctypes.POINTER(wintypes.SIZE),
+    wintypes.HDC, ctypes.POINTER(wintypes.POINT), wintypes.COLORREF,
+    ctypes.POINTER(BLENDFUNCTION), wintypes.DWORD]
 gdi32.DeleteDC.argtypes = [wintypes.HDC]
 gdi32.CreateEllipticRgn.argtypes = [ctypes.c_int] * 4
 gdi32.CreateEllipticRgn.restype = wintypes.HANDLE
@@ -137,7 +149,8 @@ MOD_ALT, MOD_NOREPEAT, WM_HOTKEY = 1, 0x4000, 0x0312
 MB_ICONINFORMATION = 0x40
 ERROR_ALREADY_EXISTS = 183
 LANG_CHINESE = 0x04  # primary language id
-SRCCOPY = 0x00CC0020
+SRCCOPY, COLORONCOLOR = 0x00CC0020, 3
+ULW_ALPHA, AC_SRC_ALPHA = 2, 1
 CF_UNICODETEXT = 13
 
 VK = {
@@ -261,18 +274,35 @@ def get_scale(hwnd):
 
 
 # ---- Screen ----
-def screenshot(rect):
-    """What the screen shows inside rect, as raw BGRA bytes, top row first."""
-    left, top, right, bottom = rect
-    width, height = right - left, bottom - top
+def create_bitmap(screen, width, height):
+    """(memory, bitmap, address of its BGRA bytes, top row first, what to select again in the end)"""
     header = struct.pack("<IiiHHIIiiII", 40, width, -height, 1, 32, 0, 0, 0, 0, 0, 0)
     bits = ctypes.c_void_p()
-    screen = user32.GetDC(None)
     memory = gdi32.CreateCompatibleDC(screen)
     bitmap = gdi32.CreateDIBSection(screen, header, 0, ctypes.byref(bits), None, 0)
-    previous = gdi32.SelectObject(memory, bitmap)
+    return memory, bitmap, bits, gdi32.SelectObject(memory, bitmap)
+
+
+def screenshot(rect):
+    """What the screen shows inside rect, as raw BGRA bytes, top row first."""
+    return small_screenshot(rect, rect[2] - rect[0], rect[3] - rect[1])
+
+
+def small_screenshot(rect, width, height):
+    """The same, made this small by leaving out pixels. Faster, and enough to see
+    whether anything has changed.
+    """
+    left, top, right, bottom = rect
+    screen = user32.GetDC(None)
+    memory, bitmap, bits, previous = create_bitmap(screen, width, height)
     try:
-        if not gdi32.BitBlt(memory, 0, 0, width, height, screen, left, top, SRCCOPY):
+        if (width, height) == (right - left, bottom - top):
+            copied = gdi32.BitBlt(memory, 0, 0, width, height, screen, left, top, SRCCOPY)
+        else:
+            gdi32.SetStretchBltMode(memory, COLORONCOLOR)
+            copied = gdi32.StretchBlt(memory, 0, 0, width, height,
+                                      screen, left, top, right - left, bottom - top, SRCCOPY)
+        if not copied:
             raise ctypes.WinError(ctypes.get_last_error())
         gdi32.GdiFlush()
         return ctypes.string_at(bits, width * height * 4)
@@ -331,6 +361,34 @@ def round_corners(hwnd, rounded):
 def place_under(hwnd, above, rect):
     left, top, right, bottom = rect
     user32.SetWindowPos(hwnd, above, left, top, right - left, bottom - top, SWP_NOACTIVATE)
+
+
+# ---- Marks on the game's map (used by marks.py) ----
+def create_mark_window(proc, class_name):
+    """A window that is only the picture given to draw_mark(). The mouse goes through."""
+    module = kernel32.GetModuleHandleW(None)
+    user32.RegisterClassW(ctypes.byref(WNDCLASS(  # fails, without harm, for all but the first
+        lpfnWndProc=proc, hInstance=module, lpszClassName=class_name)))
+    return user32.CreateWindowExW(
+        EX_LAYERED | EX_TRANSPARENT | EX_NOACTIVATE | EX_TOPMOST | EX_TOOLWINDOW, class_name, None,
+        WS_POPUP, 0, 0, 1, 1, None, None, module, None)
+
+
+def draw_mark(hwnd, left, top, width, height, pixels):
+    """pixels: BGRA bytes, top row first, with the colors already multiplied by the alpha."""
+    screen = user32.GetDC(None)
+    memory, bitmap, bits, previous = create_bitmap(screen, width, height)
+    try:
+        ctypes.memmove(bits, pixels, width * height * 4)
+        user32.UpdateLayeredWindow(
+            hwnd, screen, ctypes.byref(wintypes.POINT(left, top)), ctypes.byref(wintypes.SIZE(width, height)),
+            memory, ctypes.byref(wintypes.POINT(0, 0)), 0,
+            ctypes.byref(BLENDFUNCTION(0, 0, 255, AC_SRC_ALPHA)), ULW_ALPHA)
+    finally:
+        gdi32.SelectObject(memory, previous)
+        gdi32.DeleteObject(bitmap)
+        gdi32.DeleteDC(memory)
+        user32.ReleaseDC(None, screen)
 
 
 def message_loop():

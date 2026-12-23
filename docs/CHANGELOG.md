@@ -5,6 +5,15 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 14:20 - Shows which waypoint to teleport to (branch `waypoint-travel`)
+- With the round map open, open the game's own map (M): a yellow ring marks the waypoint closest to the video's character, exactly over its icon. Click it there and teleport as always; the app only shows where. Thinner rings mark the next best two, and a small yellow arrow the character itself.
+- If that waypoint is outside the visible part, arrows at the edge show which way to drag the map: one, two or three for near, far and very far.
+- Without a video, the ring (then cream) marks the waypoint closest to what the round map points to.
+- Waypoints that show gray (locked) or not at all on your map are passed over, once they have been seen on it.
+- While you drag or zoom, the rings go away, and come back about a quarter of a second after the map stands still. Where the app is not sure, such as over open sea, it shows nothing.
+- The round map shows that waypoint too, as a small blue diamond, with its name under the other one.
+- New switch "Nearest waypoint" in Settings, Display. It is on at first.
+
 ### 14:05 - The game's big map is read faster and more exactly (branch `waypoint-travel`)
 - Finding you on the big map (M) takes about 0.1 s of work instead of 0.4 to 1.7 s, and the place is exact to about a pixel.
 - A map that shows in the video window is no longer mistaken for the game's own.

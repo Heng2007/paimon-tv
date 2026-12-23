@@ -52,6 +52,9 @@
     <symbol id="pin" viewBox="0 0 24 24">
       <path fill="currentColor" fill-rule="evenodd" d="M12 2c4.4 0 7.5 3.200 7.5 7.300C19.5 14 12 22 12 22S4.5 14 4.5 9.300C4.5 5.200 7.600 2 12 2zm0 4L8.700 9.5 12 13l3.300-3.5z"/>
     </symbol>
+    <symbol id="gate" viewBox="0 0 24 24">
+      <circle class="line" cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 7l5 5-5 5-5-5z"/>
+    </symbol>
     <symbol id="clock" viewBox="0 0 24 24">
       <circle class="line" cx="12" cy="12" r="8.5"/><path class="line" d="M12 7v5.5l3.5 2"/>
     </symbol>
@@ -180,6 +183,7 @@
             <span data-text="mapRefresh">Map refresh</span>
             <svg><use href="#clock"/></svg><output></output><div class="slider no-drag"><i></i></div>
           </div>
+          <button id="travel" class="row" data-title="travelHelp"><span data-text="travel">Nearest waypoint</span><svg><use href="#gate"/></svg></button>
         </div>
         <h2 data-text="window">Window</h2>
         <div class="rows">
@@ -208,7 +212,7 @@
       <button id="found" class="round" data-title="found"><svg><use href="#check"/></svg></button>
       <button id="undo" class="round" data-title="undo"><svg><use href="#undo-arrow"/></svg></button>
     </div>
-    <div id="map-name"></div>
+    <div id="map-name"><span></span><span></span></div>
     <div id="map-buttons">
       <button id="zoom-out" class="round" data-title="zoomOut"><svg><use href="#minus"/></svg></button>
       <button id="back" class="round" data-title="back"><svg><use href="#arrow-left"/></svg></button>
