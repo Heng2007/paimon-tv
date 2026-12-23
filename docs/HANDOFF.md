@@ -27,14 +27,15 @@ Last updated: 2026-12-22.
 A neat, organized Windows overlay on top of Genshin Impact that shows useful
 information, not just a video player. The video features were removed on purpose
 at the user's request, so do not bring them back unless asked. The old code is in
-commit `d3b694d`. On 2026-12-22 the user asked for a video player again, on its own
-branch: see "Branch video-player" below.
+commit `d3b694d`. On 2026-12-22 the user asked for a video player again, and it
+is now part of `main`: see "Video player" below.
 
-## Branch video-player
+## Video player
 
 Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
-On this branch, commit and push to `video-player`, not `main` (rule 2 is for `main`).
-Not merged yet; the user decides.
+Merged into `main` on 2026-12-22 at the user's request. Other branches, not merged:
+`second-language` (English and Chinese, settings page, picking one specialty or ore) and
+`video-tracker` (the video's character on the round map). On those, push to that branch.
 
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
@@ -121,7 +122,7 @@ checklist, resin timer, character builds.
 | Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
-| Alt+Down | Video: play / pause (branch video-player) |
+| Alt+Down | Video: play / pause |
 | Alt+Left / Alt+Right | Video: 5 s back / forward (held: repeats) |
 | Alt+[ / Alt+] | Video: quieter / louder, 10% steps (YouTube through its own player) |
 | Alt+' | Video: the player fills the video window / back to the page |
@@ -240,7 +241,7 @@ line up with the map image.
 Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
 correct; 466 refreshes in a row were all right with no growth in memory or handles.
 
-Video (branch video-player), on the invisible desktop, with the clipboard faked
+Video, on the invisible desktop, with the clipboard faked
 (and the clipboard reader tested on its own in a private window station): 54 checks
 on a local page and YouTube ("Me at the zoo"), all right: bad links refused, every
 hotkey, clicks on the page and on YouTube's own play button, the bar (back, move,
