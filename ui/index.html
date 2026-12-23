@@ -26,6 +26,26 @@
         <button id="add-account" class="icon" data-title="addAccount">&#xE710;</button>
         <button id="remove-account" class="icon" data-title="removeAccount">&#xE74D;</button>
       </div>
+      <button id="open-video"><span class="icon">&#xE768;</span><span data-text="video">Video</span></button>
+    </div>
+    <div id="video-page">
+      <div class="page-head">
+        <button id="close-video-page" class="icon" data-title="back">&#xE72B;</button>
+        <h1 data-text="video">Video</h1>
+      </div>
+      <div id="video-setting" class="setting">
+        <button id="paste-video" data-text="pasteVideo" data-title="pasteVideoHelp">Paste &amp; play</button>
+        <button id="last-video" data-text="lastVideo" hidden>Play last</button>
+        <button id="close-video" data-text="closeVideo" hidden>Close video</button>
+        <span id="video-message"></span>
+      </div>
+      <!-- The keys are set in paimon/config.py. -->
+      <div id="video-keys">
+        <div><kbd>Alt</kbd>+<kbd>&darr;</kbd></div><span data-text="playPause">Play / pause</span>
+        <div><kbd>Alt</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd></div><span data-text="skip">5 s back / forward</span>
+        <div><kbd>Alt</kbd>+<kbd>[</kbd><kbd>]</kbd></div><span data-text="volume">Volume down / up</span>
+        <div><kbd>Alt</kbd>+<kbd>'</kbd></div><span data-text="fill">Fill the window</span>
+      </div>
     </div>
     <div id="picker">
       <div class="page-head">
@@ -82,5 +102,6 @@
   <script src="map.js"></script>
   <script src="picker.js"></script>
   <script src="accounts.js"></script>
+  <script src="video.js"></script>
 </body>
 </html>

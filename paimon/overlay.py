@@ -1,6 +1,7 @@
 """The overlay window: always on top, lockable, hideable, dark glass.
 
-It shows one of two views: the glass menu, or the round map. It never becomes
+It shows one of two views: the glass menu, or the round map. A video opened from
+the glass plays in its own window, see video.py. It never becomes
 the active window, because the game minimizes itself when it stops being that.
 Mouse input comes through mouse.py instead.
 
@@ -17,6 +18,7 @@ import webview
 from . import config, hotkeys, strings, win32
 from .guide import Guide
 from .mouse import MouseCatcher
+from .video import VideoWindow, check_link
 
 
 def one_at_a_time(method):
@@ -48,20 +50,28 @@ class Overlay:
             "hide": self.toggle_hidden,
             "clearer": lambda: self.change_darkness(-10),
             "darker": lambda: self.change_darkness(10),
+            **{action: functools.partial(self.video_key, action) for action in config.VIDEO_KEYS},
         }
         self.window = webview.create_window(
             "Paimon TV", str(config.UI), width=760, height=480,
             min_size=(50, 50), on_top=True, transparent=True,
             frameless=True, easy_drag=False)
+        # After the glass, which must be the first window.
+        self.video = VideoWindow(self.settings, self.lock,
+                                 lambda: win32.get_monitor(self.hwnd, with_taskbar=False))
+        self.video.on_change = self.update_page
+        self.video_message = ""  # under the video buttons, by its name in ui/strings.js
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
             self.set_refresh, self.show_on_map, self.view, self.choices, self.places,
-            self.switch_account, self.add_account, self.remove_account, self.set_language)
+            self.switch_account, self.add_account, self.remove_account, self.set_language,
+            self.paste_video, self.play_last_video, self.close_video)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
+        self.window.events.closed += self.video.destroy  # the app ends with its last window
 
     def on_shown(self):
         self.hwnd = self.window.native.Handle.ToInt64()
@@ -88,12 +98,14 @@ class Overlay:
     def on_closing(self):
         self.settings["rect"] = (
             self.restore_rect or self.menu_rect or win32.get_rect(self.hwnd) or self.settings["rect"])
+        if self.video.showing:
+            self.settings["video_rect"] = win32.get_rect(self.video.hwnd) or self.settings["video_rect"]
         config.save_settings(self.settings)
 
     def on_hotkey(self, action):
         if self.hidden and action != "hide":
             return
-        if self.menu_rect and action not in ("hide", "map"):
+        if self.menu_rect and action not in config.VIDEO_KEYS | {"hide", "map"}:
             return  # the rest are for the glass
         self.actions[action]()
 
@@ -102,12 +114,14 @@ class Overlay:
         """Put the overlay on top, and the mouse catcher exactly over it."""
         if self.hidden:
             self.mouse.place(None, False)
+            self.video.refresh()
             return
         win32.raise_to_top(self.hwnd)
         rect = win32.get_rect(self.hwnd)  # None while minimized
         if self.locked and not self.menu_rect:
             rect = None
         self.mouse.place(rect, is_round=bool(self.menu_rect))
+        self.video.refresh()
 
     def update_page(self):
         """Tell the page the settings, and whether it is locked or maximized."""
@@ -117,12 +131,17 @@ class Overlay:
             document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
             showLanguage({json.dumps(self.settings["language"])});
             showRefresh({self.settings["refresh"]});
-            showAccount({json.dumps(self.account_summary())});""")
+            showAccount({json.dumps(self.account_summary())});
+            showVideo({json.dumps(self.video_summary())});""")
 
     def account_summary(self):
         accounts, number = self.settings["accounts"], self.settings["account"]
         return {"label": config.account_number(self.settings, number), "number": number, "count": len(accounts), "full": len(accounts) >= config.MAX_ACCOUNTS,
                 "found": len(config.found(self.settings))}
+
+    def video_summary(self):
+        return {"open": self.video.showing, "last": self.settings["video_url"],
+                "message": self.video_message}
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -136,11 +155,12 @@ class Overlay:
         """edges: which sides to resize, e.g. "top left"; empty moves the window."""
         if self.menu_rect:
             return
-        self.drag_start = edges.split(), win32.get_cursor(), win32.get_rect(self.hwnd)
+        rect = win32.get_rect(self.hwnd)  # None if it was minimized just now
+        self.drag_start = (edges.split(), win32.get_cursor(), rect) if rect else None
 
     @one_at_a_time
     def drag(self):
-        if not self.drag_start:  # the map was opened during the drag
+        if not self.drag_start:  # the map was opened during the drag, or it never started
             return
         edges, (x0, y0), (left, top, right, bottom) = self.drag_start
         x, y = win32.get_cursor()
@@ -210,6 +230,7 @@ class Overlay:
         if not rect:
             return
         self.locked = False
+        self.video.set_locked(False)
         if win32.is_minimized(self.hwnd):  # it would come back the size of the map
             win32.show(self.hwnd, True)
         win32.set_rect(self.hwnd, rect)
@@ -299,6 +320,38 @@ class Overlay:
         config.save_settings(self.settings)
         self.update_page()
 
+    # -- the video window --
+    @one_at_a_time
+    def paste_video(self):
+        """Open the link on the clipboard. The overlay can't take typing."""
+        url, problem = check_link(win32.get_clipboard_text())
+        self.open_video(url, problem)
+
+    @one_at_a_time
+    def play_last_video(self):
+        self.open_video(self.settings["video_url"], None if self.settings["video_url"] else "noLastVideo")
+
+    def open_video(self, url, problem):
+        if url:
+            try:
+                self.video.open(url)
+                problem = ""
+            except Exception as error:  # e.g. WebView2 could not make the window
+                print("video window:", repr(error))
+                problem = "videoFailed"
+        self.video_message = problem
+        self.update_page()
+
+    @one_at_a_time
+    def close_video(self):
+        self.video.close()
+        self.video_message = ""
+        self.update_page()
+
+    @one_at_a_time
+    def video_key(self, action):
+        self.video.do(action)
+
     def close(self):
         if not self.menu_rect:  # see minimize()
             self.window.destroy()
@@ -314,6 +367,7 @@ class Overlay:
     @one_at_a_time
     def toggle_lock(self):
         self.locked = not self.locked
+        self.video.set_locked(self.locked)
         self.refresh()
         self.update_page()
 
@@ -322,6 +376,7 @@ class Overlay:
         # Minimized counts as hidden, so the key brings it back.
         self.hidden = not (self.hidden or win32.is_minimized(self.hwnd))
         win32.show(self.hwnd, not self.hidden)
+        self.video.set_hidden(self.hidden)
         self.refresh()
 
     @one_at_a_time

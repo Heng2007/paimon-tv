@@ -48,7 +48,7 @@ document.getElementById('close').onclick = () => pywebview.api.close();
 
 // Settings: a second page of the glass, for things changed now and then.
 const toggleSettings = () => {
-  root.classList.remove('show-picker');
+  root.classList.remove('show-picker', 'show-video');
   root.classList.toggle('show-settings');
 };
 document.getElementById('open-settings').onclick = toggleSettings;

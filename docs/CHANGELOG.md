@@ -5,6 +5,17 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 23:03 - Fixed: glass coming back the size of the map
+- Clicking minimize just as the map opened could bring the glass back as small as the map, and clicking close then could end the app. Both clicks are now ignored while the map is open.
+- Fixed an error when a drag started just as the glass was minimized.
+
+### 20:28 - Video player merged into main
+- The video window and its page on the glass are now part of the main version.
+
+### 20:18 - Video has its own page (branch video-player)
+- The first page of the glass only has one Video button now, so it is less crowded. Paste & play, Play last, Close video and the keys are on the page it opens.
+- The keys are drawn as little keyboard keys instead of written as text.
+
 ### 18:28 - No Any button (branch `second-language`)
 - Removed the Any choice from Specialties and Ores: you always pick one. If the app last showed the nearest of any, Alt+` shows oculi until you pick.
 
@@ -12,6 +23,13 @@ Add an entry in the same commit as the change it describes.
 - Specialties and Ores open a page with a button for each one, with its icon and its name in your language. Specialties are grouped by region. Any shows the nearest of all, as before.
 - The round map shows the closest one. After zooming in or out it shows every spot of it; refresh and got it go back to only the closest.
 - The choice is remembered, also for Alt+`. The map data updates once by itself.
+
+### 17:50 - Video player (branch video-player)
+- Copy a video link, then press Paste & play on the glass: the video plays in its own window on top of the game, so one screen is enough.
+- YouTube, Bilibili and any page with a video. The site's own buttons work with the mouse (hold Alt in the game).
+- Alt+Down play / pause, Alt+Left / Right 5 s back / forward, Alt+[ / ] volume, Alt+' video fills its window. They also work while the round map is open.
+- With the mouse near the top of the video: back, move and close. Drag an edge to resize.
+- Alt+\ hides the video too and pauses it, and plays it again when shown. The last link and the window's place are remembered.
 
 ### 17:40 - Chinese (branch `second-language`)
 - New Settings page on the glass: the gear button at the top opens it, the arrow goes back. Map refresh moved there.
