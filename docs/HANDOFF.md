@@ -612,7 +612,8 @@ With only the one ring (none of it in the running game):
 - Dragged and zoomed for 40 s, four times, the version before next to it once: back after 0.25 s (0.72 at most), at the old place for 0.1 s at most.
 - Six random runs of 45 to 140 s: no errors, memory and GDI objects steady, handles between 750 and 1,250 without a climb. When a run ends with the video
   closed there is no ring; that is meant.
-- The packaged app: the same 32, 16, 44 and 15 checks.
+- The packaged app: the same 32, 16, 44 and 15 checks. For 1.1.0 again, with the sets of 76, 40 and 39, 45 s of random clicks,
+  and the real `Paimon TV.exe` started from an unpacked zip marked as downloaded.
 - Tests that hand the app a fake screen must count its tracebacks: `Travel.run` catches them and waits 3 s, which looks like a slow ring.
 
 The waypoint to teleport to, before that, with the other marks (none of it in the running game):

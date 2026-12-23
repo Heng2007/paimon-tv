@@ -5,6 +5,9 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 18:56 - Version 1.1.0
+- A new `Paimon TV.exe` under Releases, with everything since 1.0.0: all waypoints on the round map, the ring around the one to teleport to, the hotkeys for "got it" and undo, and the faster look at the game's big map.
+
 ### 18:08 - Tidied up GitHub
 - The five old branches are gone from GitHub. All of their work is in the main version, so nothing is lost.
 - One line of code that nothing used was removed.
