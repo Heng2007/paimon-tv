@@ -341,6 +341,11 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
 - New hotkey: add the key to `KEYS` in `config.py` and the action to
   `self.actions` in `overlay.py`, under the same name.
+- The hotkey for "got it" (`found`) is the only one that the user can change (`found_key` in `settings.json`,
+  `ui/keys.js`, Settings / Keys). It starts as Alt+. because the game is not known to use that key: the game may still notice
+  a key that we take. Numbers can't be picked, as Alt and a number is an attack in the game. Only the hotkeys' own
+  thread can register another key, so `change()` in `hotkeys.py` sends it a message and waits. Never call that
+  with the overlay's lock held: that thread may be waiting for the lock (`set_found_key` in `overlay.py`).
 - Glass: `win32.make_glass` plus a black form background makes the window
   transparent, and `ui/style.css` paints the dark glass. Anything the page does not
   paint shows the game, so text needs its own contrast over bright and dark scenes.
@@ -535,8 +540,15 @@ zip, and the `.bat` in a new user profile were started up to the message that a 
 Data saved by the package was read by the Python version.
 
 
+The hotkey for "got it", on the invisible desktop: 34 checks (marks what shows, message, undo, five presses at
+once, not on the glass or while hidden, ores, unknown place, changing it, a key that another app has, 30 changes at once,
+both languages from 240x135 to 1920x1032), and the real `RegisterHotKey` with keys that no keyboard has (F13 to F16): changed,
+refused, 3,000 changes in a row, 6 threads at once. Stress: 2,873 random clicks and hotkeys with it, no errors, memory and
+handles steady. The older 76, 40, 39, 28, 17 and 7 checks pass.
+
 ## Not tested yet
 
+- The hotkey for "got it" in the running game.
 - The packaged app on a PC without Python, on Windows 10, and with other antivirus programs.
 - The Genshin look in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
 - The video's character in the real game, next to the player's own arrow, and what it

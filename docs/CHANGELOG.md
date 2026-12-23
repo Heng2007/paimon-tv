@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 17:05 - A hotkey for "got it"
+- Alt+. marks what the round map points to as "got it" and shows the next one, like the button with the tick, but without the mouse. The map says what was marked for two seconds; the undo button still takes it back.
+- New section "Keys" in Settings: click another key on the drawn keyboard to use that one with Alt. If another app already has it, the page says so and the old key stays.
+- It only works while the round map is open.
+
 ### 12:59 - A second version that needs no Python (1.0.0)
 - `Paimon TV.exe`: unpack the zip from Releases and start it. Nothing else to install. `Paimon TV.bat` stays for those who have Python; both share the same settings and lists.
 - Raising the version number on `main` builds the app on GitHub and puts it under Releases.

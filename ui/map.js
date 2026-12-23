@@ -33,6 +33,7 @@ let saying = [''];      // the message shown: a key of strings.js and its values
 function say(key, ...values) {
   saying = [key || '', ...values];
   message.textContent = key ? t(key, ...values) : '';
+  message.classList.toggle('low', key === 'gotIt'); // it is no reason to cover the player
 }
 
 function showTargetName() {
@@ -139,7 +140,7 @@ function showRefresh(seconds, choices) {
 }
 
 function show(result) {
-  say(result.error);
+  if (result.error || saying[0] !== 'gotIt') say(result.error); // that one goes by itself
   lost = !!result.error;
   misses = 0;
   if (!result.error) {
@@ -171,6 +172,16 @@ async function markFound(number, isFound) {
   showingAll = false;
   spots = null;
   show(await pywebview.api.mark_found(number, isFound));
+}
+
+// The hotkey for the button with the tick. The mouse is elsewhere then, so it says what it did.
+async function gotIt() {
+  if (busy || !player || !target) return;
+  const taken = target;
+  await markFound(taken.id, true);
+  if (saying[0] && saying[0] !== 'gotIt') return; // nothing is left, or it went wrong
+  say('gotIt', taken);
+  setTimeout(() => { if (saying[1] === taken) say(); }, 2000);
 }
 
 // Zooming shows every spot of the specialty or ore, not just the closest.
