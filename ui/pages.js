@@ -1,6 +1,6 @@
 // The pages of the glass: the first page (no class), and one for each name in PAGES,
 // shown by the class "show-<name>" on the root. In Settings, one section shows at a time.
-const PAGES = ['settings', 'video', 'picker'];
+const PAGES = ['settings', 'video', 'picker', 'data', 'rename'];
 const pageTitle = document.getElementById('page-title');
 const pageIcon = document.querySelector('#page-icon use');
 const sections = document.querySelectorAll('#settings section');
@@ -30,16 +30,22 @@ function showTitle() {
   const path = {
     '': ['Paimon TV', 'map'], video: ['Paimon TV', 'video'],
     settings: ['settings', section], picker: ['map', picking],
+    data: ['data', dataTab], rename: ['settings', 'account'],
   }[page];
   pageTitle.textContent = path.map(key => t(key)).join(' / ');
-  pageIcon.setAttribute('href', page === 'settings' ? '#gears' : '#compass');
+  pageIcon.setAttribute('href', ['settings', 'rename'].includes(page) ? '#gears' : '#compass');
 }
 
 languageListeners.push(showTitle);
 document.getElementById('open-home').onclick = () => openPage('');
 document.getElementById('open-video').onclick = () => openPage('video');
-document.getElementById('leave-page').onclick = () => openPage('');
+document.getElementById('leave-page').onclick = () => openPage(page === 'rename' ? 'settings' : '');
 document.getElementById('open-settings').onclick = () => openPage(page === 'settings' ? '' : 'settings');
-for (const tab of sectionTabs) tab.onclick = () => openSection(tab.dataset.section);
+for (const tab of sectionTabs) {
+  tab.onclick = () => {
+    if (page !== 'settings') openPage('settings'); // from giving a name
+    openSection(tab.dataset.section);
+  };
+}
 openPage('');
 openSection(section);

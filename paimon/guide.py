@@ -1,5 +1,6 @@
 """What the round map shows: the player and the nearest oculus, chest or other thing."""
 import base64
+import collections
 import threading
 import time
 
@@ -42,6 +43,14 @@ class Guide:
             print("map download failed:", repr(error))
             return {"error": "downloadFailed"}
         return {"origin": self.world.info["origin"]}
+
+    def load_world(self, on_progress):
+        """Without the slow part of prepare(). Returns None or {"error": ...}."""
+        try:
+            self.world.prepare(on_progress)
+        except Exception as error:  # shown to the user instead
+            print("map download failed:", repr(error))
+            return {"error": "downloadFailed"}
 
     def map_file(self, name):
         data = self.world.file(name)
@@ -93,17 +102,32 @@ class Guide:
         """What the player can pick of a kind: {"regions", "labels", "only"} or {"error": ...}."""
         if kind not in PICKABLE:
             return {"error": "wentWrong"}
-        try:
-            self.world.prepare(on_progress)
-        except Exception as error:  # shown to the user instead
-            print("map download failed:", repr(error))
-            return {"error": "downloadFailed"}
+        if problem := self.load_world(on_progress):
+            return problem
         labels = self.world.labels(kind)
         used = {label["region"] for label in labels}
         # Ores are found all over, so regions would only be in the way.
         regions = [] if kind == "ores" else [
             region for region in self.world.info.get("regions", []) if region["id"] in used]
         return {"regions": regions, "labels": labels, "only": self.settings["only"].get(kind)}
+
+    def counts(self, on_progress):
+        """How much of everything that is taken once the account in use has, or {"error": ...}."""
+        if problem := self.load_world(on_progress):
+            return problem
+        done = set(config.found(self.settings))
+        kinds = []
+        for kind in KINDS:
+            if kind not in ONCE:
+                continue
+            places = self.world.info["markers"][kind]
+            total = collections.Counter(place[1] for place in places)
+            found = collections.Counter(place[1] for place in places if place[0] in done)
+            kinds.append({"kind": kind, "labels": [
+                {"id": label["id"], "names": label["names"],
+                 "found": found[label["id"]], "total": total[label["id"]]}
+                for label in self.world.labels(kind)]})
+        return {"kinds": kinds}
 
     def choose(self, kind, label=None):
         """What to point to from now on, see markers.py. label: which one, for PICKABLE kinds."""

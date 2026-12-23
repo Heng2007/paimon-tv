@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 12:12 - Names for accounts, and a Data page
+- Accounts can have a name of your own: Settings, Account, "Change its name". You click the letters on the page, since the overlay never takes the keyboard from the game. Paste puts in a name you copied, such as a Chinese one. Saving an empty name brings the number back.
+- The first page shows that name with a Data button, in place of "Account 1 · 12 found". "Things found" is gone from Settings.
+- Data lists what the account has out of how many there are: all together, and each type of oculus, chest, shrine and puzzle. It counts what you marked as "got it" on the round map; the app can't see the game's own numbers.
+
 ### 11:58 - The video's character merged into main
 - The yellow arrow for the character of the video, on the round map, is now part of the main version.
 - Its "On the map" switch is a row on the Video page in the Genshin look, in English and Chinese.

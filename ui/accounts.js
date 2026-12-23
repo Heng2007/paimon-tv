@@ -1,27 +1,30 @@
-// Accounts, in Settings: each game account has its own "got it" list.
-// The names are numbers, since the overlay can't take typing.
-const accountLine = document.getElementById('account-line'); // on the first page, like the game's UID
+// Accounts, in Settings: each game account has its own name (see rename.js) and
+// "got it" list (see data.js).
+const accountLine = document.querySelector('#account-line span'); // on the first page, like the game's UID
 const accountName = document.getElementById('account-name');
-const accountFound = document.getElementById('account-found');
 const removeAccount = document.getElementById('remove-account');
 const addAccount = document.getElementById('add-account');
 const CAREFUL = 600; // ms: a second click sooner than this is a double click, not a yes
 let account = null, asking = null, askedAt = 0; // asking: timer while "Remove?" shows
 
 function showAccount(summary) {
-  if (account && account.number !== summary.number) lastFound = null; // undo was for the other list
+  if (account && account.index !== summary.index) lastFound = null; // undo was for the other list
+  const newCounts = account && (account.index !== summary.index || account.found !== summary.found);
   account = summary;
+  if (newCounts && page === 'data') loadCounts(); // the map was opened from there
   showAccountName();
   removeAccount.hidden = summary.count < 2;
   addAccount.disabled = summary.full; // not hidden, or Remove would move under the mouse
   stopAsking();
 }
 
+// The user's own name for it, or "Account 2" in the language of the page.
+function nameOf({ name, number }) {
+  return name || t('accountName', number);
+}
+
 function showAccountName() {
-  if (!account) return;
-  accountLine.textContent = t('accountLine', account.label, account.found);
-  accountName.textContent = t('accountName', account.label);
-  accountFound.textContent = account.found;
+  if (account) accountLine.textContent = accountName.textContent = nameOf(account);
 }
 
 languageListeners.push(showAccountName);
@@ -46,5 +49,5 @@ removeAccount.onclick = () => {
   }
   if (performance.now() - askedAt < CAREFUL) return;
   stopAsking();
-  pywebview.api.remove_account(account.number);
+  pywebview.api.remove_account(account.index);
 };

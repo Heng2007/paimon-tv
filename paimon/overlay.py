@@ -70,7 +70,8 @@ class Overlay:
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
             self.set_refresh, self.set_darkness, self.show_on_map, self.view, self.choices, self.places,
-            self.switch_account, self.add_account, self.remove_account, self.set_language,
+            self.switch_account, self.add_account, self.remove_account, self.rename_account,
+            self.clipboard_name, self.counts, self.set_language,
             self.paste_video, self.play_last_video, self.close_video,
             self.toggle_follow, self.follow_video)
         self.window.events.shown += self.on_shown
@@ -143,8 +144,14 @@ class Overlay:
             showVideo({json.dumps(self.video_summary())});""")
 
     def account_summary(self):
-        accounts, number = self.settings["accounts"], self.settings["account"]
-        return {"label": config.account_number(self.settings, number), "number": number, "count": len(accounts), "full": len(accounts) >= config.MAX_ACCOUNTS,
+        """number: 2 for "Account 2", or what it would be without the user's own name."""
+        accounts, index = self.settings["accounts"], self.settings["account"]
+        name = accounts[index]["name"]
+        number = config.account_number(name)
+        return {"index": index, "name": name if number is None else None,
+                "number": number or config.account_number(config.free_name(self.settings)),
+                "longest": config.MAX_NAME, "count": len(accounts),
+                "full": len(accounts) >= config.MAX_ACCOUNTS,
                 "found": len(config.found(self.settings))}
 
     def video_summary(self):
@@ -317,21 +324,41 @@ class Overlay:
     def add_account(self):
         if len(self.settings["accounts"]) >= config.MAX_ACCOUNTS:
             return
-        taken = {account["name"] for account in self.settings["accounts"]}
-        name = next(f"Account {n}" for n in range(1, len(taken) + 2) if f"Account {n}" not in taken)
-        self.settings["accounts"].append({"name": name, "found": []})
+        self.settings["accounts"].append({"name": config.free_name(self.settings), "found": []})
         self.use_account(len(self.settings["accounts"]) - 1)
 
     @one_at_a_time
-    def remove_account(self, number):
+    def remove_account(self, index):
         """The page asks twice. The last account stays, so there is always one."""
         accounts = self.settings["accounts"]
-        if len(accounts) > 1 and number == self.settings["account"]:
-            del accounts[number]
-            self.use_account(min(number, len(accounts) - 1))
+        if len(accounts) > 1 and index == self.settings["account"]:
+            del accounts[index]
+            self.use_account(min(index, len(accounts) - 1))
 
-    def use_account(self, number):
-        self.settings["account"] = number
+    @one_at_a_time
+    def rename_account(self, index, name):
+        """An empty name gives the account a number again."""
+        if index != self.settings["account"]:
+            return
+        account = self.settings["accounts"][index]
+        name = config.clean_name(name)
+        if name or config.account_number(account["name"]) is None:
+            account["name"] = name or config.free_name(self.settings)
+        config.save_settings(self.settings)
+        self.update_page()
+
+    @one_at_a_time
+    def clipboard_name(self):
+        """For names that the drawn keys can't write, such as Chinese ones."""
+        return config.clean_name(win32.get_clipboard_text())
+
+    def counts(self):
+        """May take long the first time, like prepare_map()."""
+        return self.guide.counts(
+            lambda percent: self.window.evaluate_js(f"showProgress({percent})"))
+
+    def use_account(self, index):
+        self.settings["account"] = index
         self.guide.switch_account()
         config.save_settings(self.settings)
         self.update_page()

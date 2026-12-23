@@ -42,6 +42,13 @@
     <symbol id="bin" viewBox="0 0 24 24">
       <path class="line" d="M4 7h16M9.5 6V4h5v2"/><path fill="currentColor" d="M6 9.5h12L17 21H7z"/>
     </symbol>
+    <symbol id="pencil" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M16.2 2.800l5 5L9 20l-6.500 1.500L4 15zM14 8l-7.500 7.500 2 2L16 10z" fill-rule="evenodd"/>
+    </symbol>
+    <symbol id="shift" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3l9 9.500h-5V20H8v-7.500H3z"/></symbol>
+    <symbol id="erase" viewBox="0 0 24 24">
+      <path fill="currentColor" fill-rule="evenodd" d="M8 4.500h14v15H8L1.500 12zM11 8.500l-1.500 1.500 2.100 2-2.100 2 1.500 1.500 2-2.100 2 2.100 1.500-1.500-2.100-2 2.100-2L15 8.500l-2 2.100z"/>
+    </symbol>
     <symbol id="pin" viewBox="0 0 24 24">
       <path fill="currentColor" fill-rule="evenodd" d="M12 2c4.4 0 7.5 3.200 7.5 7.300C19.5 14 12 22 12 22S4.5 14 4.5 9.300C4.5 5.200 7.600 2 12 2zm0 4L8.700 9.5 12 13l3.300-3.5z"/>
     </symbol>
@@ -82,6 +89,13 @@
       <button data-section="language" data-text="language">Language</button>
     </nav>
     <nav id="regions" class="categories"></nav>
+    <nav id="data-tabs" class="categories">
+      <button data-kind="all" data-text="all">All</button>
+      <button data-kind="oculi" data-text="oculi">Oculus</button>
+      <button data-kind="chests" data-text="chests">Chests</button>
+      <button data-kind="shrines" data-text="shrines">Shrines</button>
+      <button data-kind="puzzles" data-text="puzzles">Puzzles</button>
+    </nav>
 
     <div id="home" class="options">
       <h2 data-text="findOnMap">Find on the map</h2>
@@ -94,7 +108,26 @@
         <button class="row" data-kind="ores" data-pick><span data-text="ores">Ores</span><svg><use href="#next"/></svg></button>
         <button class="row" data-kind="specialties" data-pick><span data-text="specialties">Specialties</span><svg><use href="#next"/></svg></button>
       </div>
-      <div id="account-line"></div>
+      <div id="account-line"><span></span><button id="open-data" data-text="data">Data</button></div>
+    </div>
+
+    <div id="data" class="options">
+      <h2 id="data-title"></h2>
+      <div id="data-message" class="message"></div>
+      <div id="data-rows" class="rows"></div>
+    </div>
+
+    <div id="rename" class="options">
+      <h2 data-text="newName">Name of This Account</h2>
+      <div class="rows"><div class="row"><span id="typed-name"></span></div></div>
+      <div id="letter-keys"></div>
+      <div id="other-keys">
+        <button id="shift-key" class="key" data-title="shift"><svg><use href="#shift"/></svg></button>
+        <button id="space-key" class="key" data-text="space">Space</button>
+        <button id="paste-key" class="key" data-text="pasteName" data-title="pasteNameHelp">Paste</button>
+        <button id="erase-key" class="key" data-title="erase"><svg><use href="#erase"/></svg></button>
+        <button id="save-name" class="key" data-text="save">Save</button>
+      </div>
     </div>
 
     <div id="video-page" class="options">
@@ -132,7 +165,7 @@
             <span id="account-name"></span>
             <button id="next-account" class="step" data-title="nextAccount"><svg><use href="#next"/></svg></button>
           </div>
-          <div class="row"><span data-text="foundCount">Things found</span><output id="account-found"></output></div>
+          <button id="rename-account" class="row"><span data-text="renameAccount">Change its name</span><svg><use href="#pencil"/></svg></button>
           <button id="add-account" class="row"><span data-text="addAccount">Add an account</span><svg><use href="#plus"/></svg></button>
           <button id="remove-account" class="row">
             <span data-text="removeAccount">Remove this account and its list</span>
@@ -188,6 +221,8 @@
   <script src="map.js"></script>
   <script src="picker.js"></script>
   <script src="accounts.js"></script>
+  <script src="data.js"></script>
+  <script src="rename.js"></script>
   <script src="video.js"></script>
   <script src="pages.js"></script>
 </body>

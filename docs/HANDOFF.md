@@ -41,8 +41,8 @@ the app started with. What it adds:
   another branch (such as `video-player`), put its new text into those files.
 - Errors from Python to the page are names (`"unknown"`, `"downloadFailed"`), not
   sentences; the page has them in words. Keep it that way, so a switch changes them.
-- Account names stay saved as "Account 2" (so `main` can still read the file); the
-  page shows the number in its language (`label` from `config.account_number`).
+- An account without a name of its own is saved as "Account 2", and the page shows that
+  number in its language (`config.account_number`; `nameOf` in `accounts.js`).
 - Marker names: `worldmap.py` also takes the Chinese names from the label tree
   (`lang=zh-cn`), saved as `names_zh` in `info.json` (`FORMAT` 4). The round map shows
   the name while the mouse is on it. Official terms: Shrine of Depths is 地灵龛,
@@ -76,8 +76,9 @@ row, the map refresh as a slider like the game's Volume, and the account in Sett
   the darkness setting (30% at first). The setting is saved as `tint`: the old `darkness`
   belonged to the unblurred glass and is dropped. Blur shows only on the real screen, not
   on an invisible desktop. Not tried: Windows 10, or with "Transparency effects" turned off.
-- **Known, older than the blur**: bringing the glass back with the hide key after *minimizing* it
-  makes it the active window. Hiding and showing does not.
+- Coming back from minimize with the hide key does not make the glass the active window (tried
+  on the real screen with another app active). An earlier note here said it does; that test
+  had started with the glass as the active window, as it is right after the app starts.
 - **Font**: the game's own, for both languages. It belongs to HoYoverse, so it is never copied
   or committed: `gamefont.py` finds it in the installed game (from the launcher's registry
   entry; the one for the China launcher is a guess, not tried), and `main.py` serves it as
@@ -111,6 +112,25 @@ Things found on the way: `mouse.py` kept the mouse capture after a lost release,
 next press ended at once (so the next drag or click did nothing). It now lets go. It also ends a drag when
 its window is hidden, as by locking. Add an account is greyed when there are 10, not hidden:
 Remove would move under the mouse.
+
+## Names of accounts, and the Data page
+
+Asked for by the user on 2026-12-23, in place of "Account 1 · 12 found" on the first page and "Things
+found" in Settings.
+
+- **Name**: "Change its name" in Settings / Account opens the page `rename`: keys to click, as the
+  overlay must never take the keyboard from the game. Paste is for what the keys lack, such
+  as Chinese. `config.clean_name` makes it one line of at most `MAX_NAME` (20) characters. An
+  empty name gives the account a number again. `rename_account(index, name)` only takes the account in use.
+- **Data**: a list, with tabs for All, Oculus, Chests, Shrines and Puzzles, and in each a row for every type
+  with "found / total" (`Guide.counts`, `data.js`). These are the kinds in `ONCE`; the others grow back
+  or stay, so nothing is saved for them. When the map is opened from there and things are marked, the
+  list is read again (`showAccount`).
+- **It counts "got it" marks, not the game's own numbers**, and says so on the page. The app must not read
+  the game. HoYoLAB's Battle Chronicle has the real number of opened chests, but only with the
+  user's login and through an API that is not documented: not used, ask the user first.
+- The list goes down the page and gets a second column only when the glass is too low (grid with
+  `auto-flow` columns). In a narrow column the icons go and long names take two lines.
 
 ## Goal
 
@@ -232,7 +252,8 @@ changes, finding it again can take from 20 s to more than 40 s.
 The overlay has two views:
 
 - **Glass menu**: dark glass with window buttons, one row for each kind of thing to
-  find, and the account in use in the corner, like the game's UID. A gear opens Settings
+  find, and in the corner, like the game's UID, the name of the account in use with a
+  **Data** button (see "Names of accounts, and the Data page"). A gear opens Settings
   with the accounts, the language, how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
   these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
@@ -340,7 +361,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 - "Got it": things taken once (oculi, chests, shrines, puzzles) are remembered in
   `settings.json`, one list per game account (`accounts`, and `account` for the one in
   use; use `config.found(settings)`). The user asked for accounts so that several game
-  accounts on one PC keep their own lists. Names are numbers because there is no typing;
+  accounts on one PC keep their own lists. Until the user names one it has a number;
   removing asks twice and ignores a double click; at most 10. Old `found` lists become
   Account 1. Waypoints, ores and specialties are only skipped
   until the app closes, since they stay or grow back.
@@ -356,9 +377,9 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 - The game sees the real scroll wheel even while the mouse is on the overlay, so its
   camera zooms too (confirmed by the user). Do not build features that need the
   wheel, and do not try to block it: that takes a mouse hook.
-- Typing does not work yet, since the overlay never has the keyboard. A text box
-  would need its own solution. The video link comes from the clipboard instead
-  (`win32.get_clipboard_text`, read only).
+- Typing does not work, since the overlay never has the keyboard. The video link comes from
+  the clipboard (`win32.get_clipboard_text`, read only), and the name of an account
+  from keys drawn on the page (`rename.js`), or the clipboard too.
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
 - A window minimized at the map's size comes back at that size, whatever `set_rect` was
@@ -470,6 +491,13 @@ language switch, the arrow lost or on another layer, video closed or hidden), th
 video, 40 slider, 39 picking and 7 glass checks, and the page in both languages at 492x312,
 760x480, 1920x1032 and 340x255 with nothing cut. Four random runs (one of them of 4,545 actions,
 two with a real video being followed): no errors, video never active, memory and handles steady.
+
+Names of accounts and the Data page, on the invisible desktop: 28 checks of naming (the drawn keys, erase,
+paste with Chinese, emoji, line breaks and 500 characters, empty names, languages, restart), 20 of the
+list ("got it" and undo with the map opened from it, other accounts, unknown ids, slow and failed
+downloads, restart), both pages with full counts from 240x135 to 1920x1032, and the earlier 76 page
+and video, 40 slider and 39 picking checks. Three random runs on these pages (1,991, 2,649 and 1,610
+actions): no errors, names always valid, memory and handles steady.
 
 
 ## Not tested yet

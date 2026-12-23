@@ -56,7 +56,7 @@ function showMenu() {
 
 function showProgress(percent) {
   if (root.classList.contains('show-map')) say('downloading', percent);
-  else sayInPicker('downloading', percent);
+  else (page === 'data' ? sayInData : sayInPicker)('downloading', percent);
 }
 
 async function refresh() {

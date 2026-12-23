@@ -42,8 +42,8 @@ VIDEO_SIZE = (640, 400)  # the video window's first size, before the user change
 # only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
-# taken. account: which one is in use. Names are numbers, since the overlay can't type;
-# they are saved as "Account 2" and so on, and the page shows them in its language.
+# taken. account: which one is in use. Until the user names it, an account is saved as
+# "Account 2" and so on, and the page shows that in its language.
 # language: "en" or "zh", see strings.py. None until chosen: then it follows Windows.
 # video_url and video_rect: the last video link, and where its window was.
 # follow: show the video's character on the round map.
@@ -51,6 +51,7 @@ DEFAULTS = {"tint": 30, "rect": None, "refresh": 2, "showing": "oculi", "only": 
             "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None,
             "video_url": None, "video_rect": None, "follow": True}
 MAX_ACCOUNTS = 10
+MAX_NAME = 20  # characters in the name of an account
 
 
 def load_settings():
@@ -73,10 +74,22 @@ def load_settings():
     return settings
 
 
-def account_number(settings, index):
-    """The number in an account's name, which the page shows in its own language."""
-    digits = re.search(r"\d+", settings["accounts"][index]["name"])
-    return int(digits.group()) if digits else index + 1
+def account_number(name):
+    """2 for "Account 2", or None for a name that the user gave."""
+    digits = re.fullmatch(r"Account ([1-9][0-9]*)", name)
+    return int(digits.group(1)) if digits else None
+
+
+def free_name(settings):
+    """The first of "Account 1", "Account 2", ... that no account has."""
+    taken = {account["name"] for account in settings["accounts"]}
+    return next(f"Account {n}" for n in range(1, len(taken) + 2) if f"Account {n}" not in taken)
+
+
+def clean_name(text):
+    """Text from the user as the name of an account: one line, not too long. May be empty."""
+    text = "".join(c if c.isprintable() else " " for c in text.strip()[:200])
+    return " ".join(text.split())[:MAX_NAME].strip()
 
 
 def found(settings):
