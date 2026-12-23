@@ -2,7 +2,7 @@
 
 Notes for any AI agent working on this project. Agents on different sessions
 often cannot message each other, so this file is how they stay in step.
-Last updated: 2026-12-22.
+Last updated: 2026-12-23.
 
 ## Rules
 
@@ -31,7 +31,7 @@ in `VIDEO` in `paimon/strings.py`; the tooltips of the video's own bar keep the 
 the app started with. What it adds:
 
 - A Settings page on the glass (gear button next to minimize; arrow back). It has
-  Language (English / 中文) and Map refresh, which moved there from the glass.
+  Language (English / 中文), Map refresh, the account and the darkness.
 - `settings.json` key `language`: `"en"` or `"zh"`. Until it is saved, the app uses
   Chinese if Windows' own language is Chinese (`win32.windows_is_chinese`).
 - All text lives in two files: `ui/strings.js` for the page and `paimon/strings.py`
@@ -47,7 +47,72 @@ the app started with. What it adds:
   (`lang=zh-cn`), saved as `names_zh` in `info.json` (`FORMAT` 4). The round map shows
   the name while the mouse is on it. Official terms: Shrine of Depths is 地灵龛,
   oculus 神瞳, waypoint 传送锚点; use the map's own names, do not guess.
-- Font: Microsoft YaHei UI for Chinese, Segoe UI for English (`--text-font`).
+- Font: `--text-font` in `style.css`.
+
+## The Genshin look
+
+Merged into `main` on 2026-12-23 at the user's request (was branch `genshin-ui`). The user asked for the look of the game's own
+Settings, so close that people can't tell which one is the game, with every option as a
+row, the map refresh as a slider like the game's Volume, and the account in Settings.
+
+### The design
+
+- **Every page** has the bar at the top (icon, gold path such as "Settings / Display",
+  round buttons), categories at the left and options at the right. `pages.js` shows them:
+  `openPage(name)` sets `show-<name>` on the root ('' is the first page), and
+  `openSection(name)` picks the section of Settings. On the picking page the regions are the categories.
+- **Colours** (variables at the top of `style.css`), measured on the user's screenshot: cream
+  `#ece5d8`, slate text on it `#3b4255`, gold `#d3bc8e`. Rows are cream at 82%, and full
+  cream with a white outline under the mouse.
+- **Sizes** are in `rem`, and the root's font size grows with the window (12.5 to 27 px), so
+  full screen has the game's own proportions. A window up to 420 px wide gets its categories on
+  top. The map view is in px, since its size is fixed; its buttons are where they were.
+- **Background**: really blurred. `blur.py` keeps an empty window right under the glass, for which
+  Windows blurs what is behind (`SetWindowCompositionAttribute`, undocumented but widely used;
+  the documented backdrops turn plain in a window that is not active). `overlay.refresh()` moves
+  it with the glass and hides it for the round map, also before the minimap is captured. Its
+  corners are rounded by Windows 11 (`win32.round_corners`; a window region does not cut the
+  blur), and the page's by `clip-path` to match: 8 px, none when maximized. `body::before` only paints a tint, whose opacity is
+  the darkness setting (30% at first). The setting is saved as `tint`: the old `darkness`
+  belonged to the unblurred glass and is dropped. Blur shows only on the real screen, not
+  on an invisible desktop. Not tried: Windows 10, or with "Transparency effects" turned off.
+- **Known, older than the blur**: bringing the glass back with the hide key after *minimizing* it
+  makes it the active window. Hiding and showing does not.
+- **Font**: the game's own, for both languages. It belongs to HoYoverse, so it is never copied
+  or committed: `gamefont.py` finds it in the installed game (from the launcher's registry
+  entry; the one for the China launcher is a guess, not tried), and `main.py` serves it as
+  `fonts/game.ttf`. The running game is not touched. Without the game the page falls back to
+  Philosopher Bold in `ui/fonts` (SIL Open Font License, licence beside it) and Microsoft
+  YaHei UI Bold for Chinese: check new pages with both.
+- **Text sizes** were measured on the game: row text is 0.42 of the row's height, a heading
+  1.15 times that, no extra letter spacing. `text-rendering: geometricPrecision` keeps small
+  letters from being spaced in whole pixels, and buttons have to inherit it.
+- **No border** around the glass: the user does not want a light edge.
+- **Icons**: `<symbol>`s at the top of `index.html`, drawn for this app:
+  `<svg><use href="#name"/></svg>`. The game's icons are HoYoverse's: never add them.
+
+To add things (text always through `strings.js`):
+
+- A row: `<div class="row"><span data-text="key"></span> ...control... </div>` in a
+  `<div class="rows">`; a `<h2>` above starts a group. A row that is one button is
+  `<button class="row">` with an icon last. A value goes in an `<output>`.
+- An on/off row, or one of several: `<button class="row" aria-pressed="true">`. The diamond at
+  the right fills when it is `"true"`. For `video-tracker`'s "On the map" on the Video page:
+  `<button id="follow" class="row" aria-pressed="false"><span data-text="follow"></span></button>`
+  in `#video-setting`, setting `aria-pressed` from its code. Rows there share a line where they
+  fit. At 492x312 there is room for one more line on that page if no message shows.
+- A category in Settings: a button with `data-section="name"` in `#setting-tabs`, a
+  `<section data-section="name">` in `#settings`, and the text `name`.
+- A slider: a row with an `<output>` and `<div class="slider no-drag"><i></i></div>`, then
+  `makeSlider(row, { words, save, preview })` from `slider.js`, and `slider.set(value, stops)`
+  whenever the app sends the value. `update_page` sends the stops from `config.py`
+  (`REFRESH_CHOICES`, `DARKNESS_CHOICES`). It saves once, when the drag ends. During a drag
+  a value from elsewhere waits. The drag ends on release, lost release, lock, hide, or the map opening.
+
+Things found on the way: `mouse.py` kept the mouse capture after a lost release, and then the
+next press ended at once (so the next drag or click did nothing). It now lets go. It also ends a drag when
+its window is hidden, as by locking. Add an account is greyed when there are 10, not hidden:
+Remove would move under the mouse.
 
 ## Goal
 
@@ -60,9 +125,8 @@ is now part of `main`: see "Video player" below.
 ## Video player
 
 Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
-Merged into `main` on 2026-12-22 at the user's request. Other branches, not merged:
-`video-tracker` (the video's character on the round map) and `genshin-ui` (the glass in the
-style of the game's settings). On those, push to that branch.
+Merged into `main` on 2026-12-22 at the user's request. Not merged yet: `video-tracker`
+(a yellow arrow on the round map for the video's character). Work for it goes to that branch.
 
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
@@ -70,8 +134,7 @@ screen for the video. What it adds:
 - A Video button on the glass opens the glass's video page (`#video-page`, class
   `show-video` on the root), since the user found the first page too crowded. It shows
   the hotkeys as drawn keys (`<kbd>`); the user prefers symbols to text there. If you
-  change a video key in `config.py`, change it in `ui/index.html` too. The
-  other pages (settings, picking) use the same `#home` and `.page-head`.
+  change a video key in `config.py`, change it in `ui/index.html` too.
 - On that page: **Paste & play** opens the link on the clipboard (copy it
   in any browser first), **Play last** opens the last one again, **Close video**.
   The overlay can't take typing, so the clipboard is the way in. Only http(s)
@@ -129,10 +192,10 @@ Things that matter when changing it:
 
 The overlay has two views:
 
-- **Glass menu**: dark glass with window buttons, one button for each kind of thing to
-  find, and the account in use. A gear opens Settings
-  with the language and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
-  these); on `main` the refresh row is on the glass itself. The user tried clear glass and chose dark. New options go here as buttons.
+- **Glass menu**: dark glass with window buttons, one row for each kind of thing to
+  find, and the account in use in the corner, like the game's UID. A gear opens Settings
+  with the accounts, the language, how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
+  these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
   other thing chosen, as the user asked. It finds the player when opened or refreshed, then again as
@@ -148,7 +211,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | Alt+` | Open the map / back to the glass |
 | Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
-| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
+| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 30%). Does nothing on the map |
 | Alt+Down | Video: play / pause |
 | Alt+Left / Alt+Right | Video: 5 s back / forward (held: repeats) |
 | Alt+[ / Alt+] | Video: quieter / louder, 10% steps (YouTube through its own player) |
@@ -170,10 +233,15 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
+| `paimon/blur.py` | The blurred window under the glass. |
+| `paimon/gamefont.py` | Finds the game's font in the installed game. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
 | `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's video page; `closed.html` is what the video window shows once closed. |
+| `ui/pages.js` | Which page and which section of Settings shows, and the title. |
+| `ui/slider.js` | The sliders in Settings. |
+| `ui/fonts/` | The font for PCs without the game, and its licence. |
 | `ui/picker.js` | The page for picking one specialty or ore. |
 | `ui/strings.js` | All the page's text in English and Chinese. |
 
@@ -321,7 +389,18 @@ After `main` was merged into `second-language`: 76 video and page checks in both
 39 checks of picking, and random runs of 443, 362 and 429 actions with language switches,
 all right. Nothing English is left in Chinese except the Alt keys and "YouTube".
 
+The design on `genshin-ui`, by captures laid over the user's screenshots beside the game's
+Settings: 240x135, 340x255, 492x312, 760x480 and 1920x1032, English and Chinese. At 492x312
+nothing is cut off and nothing scrolls. Tests: the sliders (40 checks: clicks, fast drags,
+outside the window, lost release, lock, hide and map during a drag, Alt+- and Alt+=,
+saving), window drags, 10 accounts, and all earlier ones changed for the new pages (76
+of the video and pages, picking, accounts, kinds). Random runs of 4,088, 6,140, 5,481 and 4,352 actions on
+all pages, and the earlier random tests (877, 808, 1,487 and 1,835): states right, no page errors, no growth
+in memory or handles (counted after a garbage collection; without one, handles swing by a few hundred).
+
 ## Not tested yet
+
+- `genshin-ui` in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
 
 - The video player in the real game: whether the game ever loses focus when the
   video opens or is clicked, and whether Alt plus a click works on the site's

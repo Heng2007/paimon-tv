@@ -5,9 +5,34 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 11:43 - The Genshin look merged into main
+- The look of the game's Settings, the game's lettering, the blurred see-through glass and the rounded corners are now part of the main version.
+
+### 11:23 - Rounded corners (branch `genshin-ui`)
+- The glass has the rounded corners of a Windows 11 window, like the game's launcher. Full screen stays square.
+
 ### 11:08 - Finds you by the pit of the Chasm
 - Around the big pit of the Chasm the game's minimap has other colors than the downloaded map, so your arrow was never found there, not even after pressing M. When the colors do not fit, the app now compares only the lines (cliffs and paths).
 - Places elsewhere that were too unclear before are found more often too.
+
+### 10:45 - See-through, blurred glass like the game's (branch `genshin-ui`)
+- The game now shows through the glass, blurred, as behind its own menus. The round map is unchanged.
+- Darkness starts at 30% for everyone once, as the old values belonged to the nearly solid glass. The slider and Alt+- / Alt+= work as before.
+- The glass has square corners.
+
+### 00:35 - The game's own lettering, no white edge (branch `genshin-ui`)
+- The glass uses the game's own font, in English and Chinese, read from the game installed on the PC. It is not copied into this project. Without the game, the earlier free font shows.
+- Text sizes and letter spacing now match the game's Settings.
+- The thin white line around the glass is gone.
+
+### 00:10 - The look of the game's Settings (branch `genshin-ui`)
+- Every page of the glass now looks like Genshin's own Settings: dark bar with a gold title, categories with small diamonds at the left, cream rows at the right, round buttons, and a white outline under the mouse.
+- Map refresh is a slider: drag the diamond or click the line, and it stops at 0.5, 1, 2 or 5 s. The darkness of the glass is a slider too, and follows Alt+- and Alt+=.
+- The account moved into Settings. The first page only shows which one is in use, in the corner where the game has the UID.
+- Specialties have their regions at the left, like categories.
+- Everything grows with the window, also to full screen. A narrow glass gets its categories on top.
+- The round map's buttons are round and cream; they do the same as before, in the same places.
+- Fixed: after the game took a button release, the next click or drag on the glass did nothing.
 
 ## 2026-12-22
 

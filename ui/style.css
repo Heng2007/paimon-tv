@@ -1,276 +1,567 @@
-/* The window is see-through: anything not painted here shows the game. */
+/* The glass looks like the game's own Settings page. The colours were measured on it;
+   the drawings and icons are our own, and the font is read from the installed game.
+   Sizes are in rem, so everything grows with the window. See docs/HANDOFF.md.
+   The window is see-through: anything not painted here shows the game. */
+@font-face {
+  font-family: "Game"; /* read from the installed game, see paimon/gamefont.py */
+  font-weight: 100 900;
+  src: url("fonts/game.ttf");
+}
+
+@font-face {
+  font-family: "Philosopher"; /* open licence, see fonts/Philosopher-OFL.txt */
+  font-weight: 700;
+  src: url("fonts/Philosopher-Bold.ttf");
+}
+
 :root {
-  --darkness: 90%; /* set by the app, Alt+- and Alt+= */
-  --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets"; /* Windows' own icons */
+  --darkness: 30%; /* set by the app, Alt+- and Alt+= */
+  --cream: #ece5d8;
+  --slate: #3b4255; /* text on cream */
+  --gold: #d3bc8e;
+  /* Without the game installed, Latin letters are Philosopher and Chinese is YaHei. */
+  --text-font: "Game", "Philosopher", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --text-shadow: 0 0 2px rgb(20 24 36 / 90%), 0 0 5px rgb(20 24 36 / 80%), 0 1px 2px rgb(20 24 36 / 80%);
+  font-size: clamp(12.5px, 5px + min(1.13vw, 2vh), 27px);
 }
 
 body {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   height: 100vh;
   margin: 0;
-  border: 1px solid rgb(255 255 255 / 45%); /* the edge of the glass */
-  border-radius: 8px;
   overflow: hidden;
+  clip-path: inset(0 round 8px); /* unlike border-radius, also clips the tint */
   user-select: none;
-  background: rgb(22 24 29 / var(--darkness));
-  color: #e8e8ea;
-  font: 14px var(--text-font);
+  color: var(--cream);
+  font: 700 1rem/1.25 var(--text-font);
+  text-rendering: geometricPrecision; /* else letters are spaced in whole pixels, too wide */
 }
 
-/* Chinese needs a font that has it; Segoe UI is kept for the Latin letters. */
-:root {
-  --text-font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+.maximized body,
+.show-map body {
+  clip-path: none;
 }
 
-:root:lang(zh) {
-  --text-font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
-}
-
-/* Only while unlocked: locked, they could not be clicked anyway. */
-#window-buttons {
+/* A tint over the blurred game. The blur is a window under this one, see paimon/blur.py.
+   Both have the rounded corners of a Windows 11 window, except when maximized. */
+body::before {
+  content: "";
   position: fixed;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  gap: 4px;
+  inset: 0;
+  z-index: -1;
+  background: #252a40;
+  opacity: var(--darkness);
 }
 
-.locked #window-buttons {
-  display: none;
+[hidden] {
+  display: none !important;
 }
 
-#window-buttons button {
-  width: 32px;
-  height: 26px;
+#icons {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+svg {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+}
+
+button {
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 35%);
-  color: #fff;
-  font: 10px var(--icons);
-}
-
-#window-buttons button:hover {
-  background: rgb(255 255 255 / 25%);
-}
-
-#window-buttons #open-settings {
-  font-size: 13px; /* the gear is small at 10px */
-}
-
-#window-buttons #close:hover {
-  background: #c42b1c;
-}
-
-#maximize::before {
-  content: "\E922";
-}
-
-.maximized #maximize::before {
-  content: "\E923"; /* restore */
-}
-
-#menu {
-  padding: 48px 20px 20px;
-}
-
-#menu button {
-  padding: 10px 18px;
-  border: 1px solid rgb(255 255 255 / 25%);
-  border-radius: 8px;
-  background: rgb(255 255 255 / 10%);
+  background: none;
   color: inherit;
   font: inherit;
+  text-rendering: inherit;
 }
 
-#menu button:hover {
-  background: rgb(255 255 255 / 22%);
-}
-
-#kinds {
+/* ---- The bar at the top ---- */
+#top-bar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.setting {
-  display: flex;
-  flex-wrap: wrap;
+  flex: none;
   align-items: center;
-  gap: 6px;
-  margin-top: 16px;
+  gap: 0.6rem;
+  height: 2.9rem;
+  padding: 0 0.8rem;
+  background: rgb(24 27 40 / 55%);
+  color: var(--gold);
 }
 
-.setting > span:first-child {
-  min-width: 70px;
-  margin-right: 6px;
+#page-icon {
+  width: 2.1rem;
+  height: 1.7rem;
 }
 
-#menu .setting button {
-  padding: 6px 12px;
+#page-title {
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  text-shadow: var(--text-shadow);
+  white-space: nowrap;
 }
 
-#menu button.icon,
-#open-video .icon {
-  font-family: var(--icons);
+#window-buttons {
+  display: flex;
+  gap: 0.5rem;
 }
 
-/* ---- The glass's other pages: settings, video, and picking one specialty or ore ---- */
-#settings,
-#video-page,
-#picker,
-.show-settings #home,
-.show-video #home,
-.show-picker #home {
+/* Locked, they could not be clicked anyway. The first page has nowhere to go back to. */
+.locked #window-buttons,
+.locked #leave-page,
+:root:not(.show-settings, .show-picker) #leave-page {
   display: none;
 }
 
+.round {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  border: 0.15rem solid rgb(150 147 142);
+  border-radius: 50%;
+  background: var(--cream);
+  color: var(--slate);
+  transition: box-shadow 0.15s, border-color 0.15s, background-color 0.15s;
+}
+
+.round svg {
+  width: 68%;
+  height: 68%;
+}
+
+.round:hover {
+  border-color: #fff;
+  box-shadow: 0 0 0.5rem rgb(255 255 255 / 60%);
+}
+
+.round:active {
+  background: #cfc6b4;
+}
+
+.show-settings #open-settings {
+  border-color: var(--gold);
+}
+
+:root:not(.maximized) .restore,
+.maximized .enlarge {
+  display: none;
+}
+
+/* ---- Categories at the left, options at the right ---- */
+#menu {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  /* Faint lines behind the categories. */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23ece5d8' stroke-opacity='.09' stroke-width='1.2'%3E%3Ccircle cx='62' cy='30' r='58'/%3E%3Ccircle cx='62' cy='30' r='48'/%3E%3Cpath d='M62-20q34 50 0 100q-34-50 0-100zM12 30q50-34 100 0q-50 34-100 0zM62 92l12 22-12 40-12-40zM62 100l6 14-6 22-6-22zM4 96q34 22 58 8q24 14 58-8M14 110q28 16 48 4q20 12 48-4M130 0q14 40-4 84'/%3E%3Cpath d='M62 18l12 12-12 12-12-12z'/%3E%3C/svg%3E") 0 0 / 20rem no-repeat;
+}
+
+.categories,
+.options {
+  display: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 0.7rem 1rem 0.9rem;
+}
+
+.categories {
+  flex: 0 0 clamp(10.2rem, 25%, 17rem);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.15rem;
+  padding-right: 0;
+}
+
+.options {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+:root:not(.show-settings, .show-picker) #main-tabs,
+.show-settings #setting-tabs,
+.show-picker #regions:not(:empty) {
+  display: flex;
+}
+
+:root:not(.show-settings, .show-picker, .show-video) #home,
 .show-settings #settings,
 .show-video #video-page,
 .show-picker #picker {
   display: block;
+  animation: appear 0.2s;
 }
 
-.page-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+@keyframes appear {
+  from { opacity: 0; }
 }
 
-.page-head h1 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+.categories button {
+  position: relative;
+  flex: none;
+  padding: 0.35rem 0 0.35rem 1.5rem;
+  opacity: 0.8;
+  font-size: 1.15rem;
+  text-align: left;
+  text-shadow: var(--text-shadow);
+  white-space: nowrap;
+  transition: opacity 0.15s, padding 0.15s, font-size 0.15s;
 }
 
-#menu .page-head button {
-  padding: 6px 12px;
-}
-
-/* On a small glass this scrolls, with a bar to drag: the wheel also reaches the game. */
-.show-picker #menu {
+/* The small diamond. */
+.categories button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.55rem;
   box-sizing: border-box;
-  height: 100vh;
-  padding-top: 40px;
-  overflow-y: auto;
+  width: 0.36em;
+  height: 0.36em;
+  background: currentColor;
+  box-shadow: 0 0 3px rgb(20 24 36 / 80%);
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 
-#menu::-webkit-scrollbar {
-  width: 12px;
+.categories button:hover {
+  opacity: 1;
 }
 
-#menu::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 6px;
-  background: rgb(255 255 255 / 40%) content-box;
+.categories button[aria-pressed="true"] {
+  padding-left: 1.8rem;
+  opacity: 1;
+  color: #fff8ea;
+  font-size: 1.28rem;
 }
 
-#regions,
-#picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+/* Chosen: larger, with only its right half filled, and a streak of light. */
+.categories button[aria-pressed="true"]::before {
+  width: 0.58em;
+  height: 0.58em;
+  border: 1px solid rgb(236 229 216 / 75%);
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%);
 }
 
-#regions:empty,
-#picker-message:empty {
-  display: none;
+.categories button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 1.2rem;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 62% 58%, #fff 0.06rem, transparent 0.1rem),
+    radial-gradient(circle at 78% 42%, rgb(255 255 255 / 80%) 0.05rem, transparent 0.09rem),
+    radial-gradient(circle at 91% 33%, rgb(255 255 255 / 60%) 0.04rem, transparent 0.08rem),
+    radial-gradient(48% 4% at 45% 56%, rgb(255 255 255 / 85%), transparent),
+    radial-gradient(50% 24% at 50% 55%, rgb(214 230 250 / 45%), transparent);
+  animation: appear 0.35s;
 }
 
-#picker-message {
-  margin-top: 12px;
+h2 {
+  margin: 0 0 0.4rem;
+  color: #fff;
+  font-size: 1.04rem;
+  text-shadow: var(--text-shadow);
 }
 
-#menu #picker button {
-  padding: 5px 10px;
+.rows + h2,
+.message + h2 {
+  margin-top: 0.7rem;
 }
 
-#menu #regions button {
-  border-color: transparent;
-  font-size: 13px;
+.message {
+  color: var(--gold);
+  text-shadow: var(--text-shadow);
 }
 
-#menu #picks button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 5px;
+.rows + .message {
+  margin-top: 0.4rem;
 }
 
-#picks img {
-  width: 24px;
-  height: 24px;
-}
-
-.show-settings #open-settings {
-  background: rgb(227 194 122 / 35%);
-}
-
-#menu #account-setting #account-name {
-  min-width: 150px;
-  margin: 0;
-  text-align: center;
-}
-
-#video-message {
-  color: #e3c27a;
-}
-
-#menu #open-video {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-#video-keys {
+/* ---- Rows: one option each, a cream pill with its name at the left ---- */
+.rows {
   display: grid;
-  grid-template-columns: max-content auto;
-  align-items: center;
-  gap: 6px 16px;
-  margin-top: 16px;
+  gap: 0.35rem;
 }
 
-#video-keys div {
+/* Two or more beside each other where they fit. */
+#picks,
+#video-setting {
+  grid-template-columns: repeat(auto-fit, minmax(11.7rem, 1fr));
+}
+
+.row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.1rem;
+  padding: 0 1rem;
+  border-radius: 1.05rem;
+  /* A faint pattern at the left end. */
+  background: rgb(236 229 216 / 82%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 30' fill='none' stroke='%23b9a988' stroke-opacity='.3' stroke-width='2.5'%3E%3Cpath fill='%23b9a988' fill-opacity='.17' stroke='none' d='M10 15q24-26 48 0q-24 26-48 0z'/%3E%3Cpath d='M0 0l15 15L0 30M58 15l9-7 9 7-9 7zM74 2l14 13-14 13'/%3E%3C/svg%3E") 0 0 / auto 100% no-repeat;
+  color: var(--slate);
+  font-size: 0.9rem; /* to its height as in the game */
+  text-align: left;
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+
+.row > :first-child,
+.row > img + span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* These letters sit a little high in their line. */
+.row > span:lang(en) {
+  padding-top: 0.1rem;
+}
+
+.row:hover,
+.row.sliding {
+  background-color: var(--cream);
+  box-shadow: 0 0 0 0.14rem #fff;
+}
+
+button.row:active {
+  background-color: #d5ccba;
+}
+
+button.row:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* One of several, or on and off: a diamond that is filled when chosen. */
+.row[aria-pressed]::after {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.15rem;
+  border: 0.12rem solid rgb(59 66 85 / 45%);
+  transform: rotate(45deg);
+}
+
+.row[aria-pressed="true"] {
+  background-color: var(--cream);
+}
+
+.row[aria-pressed="true"]::after {
+  border-color: var(--slate);
+  background: var(--slate) content-box;
+  padding: 0.09rem;
+}
+
+/* The value, in its small box. */
+output {
+  box-sizing: border-box;
+  min-width: 3.3rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid rgb(59 66 85 / 14%);
+  border-radius: 0.3rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The line is as high as the row, to be easy to grab. --at: 0 to 1, set by slider.js. */
+.slider {
+  flex: 0 0 34%;
+  align-self: stretch;
+  position: relative;
+  margin: 0 0.4rem;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.14rem) -0.3rem;
+  border-radius: 0.14rem;
+  background: #fff6e6;
+  box-shadow: 0 0 1px rgb(59 66 85 / 50%);
+}
+
+.slider i {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--at, 0) * 100%);
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0.12rem solid #8f8b84;
+  background: #fff6e6;
+  box-shadow: 0 0 0 0.1rem var(--cream), 0 0 0 0.17rem rgb(143 139 132 / 70%);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: left 0.12s;
+}
+
+.row.sliding .slider i {
+  border-color: var(--slate);
 }
 
 /* Drawn like a key on the keyboard. */
 kbd {
   box-sizing: border-box;
-  min-width: 24px;
-  padding: 1px 6px 2px;
-  border: 1px solid rgb(255 255 255 / 40%);
-  border-bottom-width: 3px;
-  border-radius: 5px;
-  background: rgb(255 255 255 / 12%);
-  font: 600 12px/16px "Segoe UI", sans-serif;
+  min-width: 1.6rem;
+  padding: 0.05rem 0.4rem 0.1rem;
+  border-radius: 0.3rem;
+  background: #4a5366;
+  color: var(--cream);
+  font: 600 0.85rem/1.25rem "Segoe UI", sans-serif;
   text-align: center;
 }
 
-#menu #remove-account.asking {
-  border-color: #e87b6e;
-  background: rgb(232 123 110 / 30%);
-  font-family: var(--text-font);
+kbd + kbd {
+  margin-left: -0.35rem;
 }
 
-#menu button[aria-pressed="true"],
-#menu #regions button[aria-pressed="true"] {
-  border-color: #e3c27a;
-  background: rgb(227 194 122 / 25%);
+/* Long names go on two lines, and only the chosen one has its diamond. */
+#picks .row {
+  gap: 0.4rem;
 }
 
-/* ---- Map view: only the circle is painted ---- */
-.show-map body {
-  border-color: transparent;
-  background: none;
+#picks .row > span {
+  font-size: 0.88rem;
+  line-height: 1;
+  white-space: normal;
 }
 
-.show-map #menu,
-.show-map #window-buttons {
+#picks .row[aria-pressed="false"]::after {
+  display: none;
+}
+
+.row img {
+  width: 1.7rem;
+  height: 1.7rem;
+  margin-left: -0.5rem;
+  flex: none !important;
+  filter: drop-shadow(0 0 1px rgb(59 66 85 / 80%)); /* some icons are nearly white */
+}
+
+/* ---- Accounts ---- */
+/* On the first page, in the corner where the game has the UID. */
+#account-line {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.3rem;
+  color: #fff;
+  font-size: 0.9rem;
+  text-shadow: var(--text-shadow);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 2rem;
+}
+
+.step:hover svg {
+  filter: drop-shadow(0 0 2px #fff);
+}
+
+.step:active {
+  opacity: 0.5;
+}
+
+#account-name {
+  min-width: 6rem;
+  text-align: center;
+}
+
+#remove-account strong {
+  display: none;
+}
+
+#remove-account.asking {
+  background-color: #e9c3b5;
+}
+
+#remove-account.asking strong {
+  display: inline;
+  color: #a5301f;
+}
+
+/* On a small glass the pages scroll, with a bar to drag: the wheel also reaches the game. */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background: rgb(236 229 216 / 60%) content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  border-width: 3px;
+  background-color: #fff;
+}
+
+/* ---- A narrow glass: the categories go on top ---- */
+@media (max-width: 420px) {
+  #menu {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .categories,
+  .options {
+    flex: none;
+    overflow: visible;
+    padding: 0.4rem 0.8rem;
+  }
+
+  .categories {
+    flex-flow: wrap;
+    gap: 0 0.8rem;
+  }
+
+  .categories button,
+  .categories button[aria-pressed="true"] {
+    padding: 0.15rem 0.3rem 0.15rem 1.2rem;
+    font-size: 1.1rem;
+  }
+
+  #account-line {
+    position: static;
+    margin-top: 0.3rem;
+    text-align: right;
+  }
+}
+
+/* The smallest glass: leave out what only decorates. */
+@media (max-width: 300px) {
+  #page-icon,
+  .row > svg:has(+ output) {
+    display: none;
+  }
+}
+
+/* ---- Map view: only the circle is painted. In px, as its size is fixed. ---- */
+.show-map body::before,
+.show-map #top-bar,
+.show-map #menu {
   display: none;
 }
 
@@ -283,9 +574,10 @@ kbd {
   width: var(--circle);
   height: var(--circle);
   overflow: hidden;
-  border: 2px solid rgb(255 255 255 / 60%);
+  border: 2px solid rgb(236 229 216 / 75%);
   border-radius: 50%;
   background: #16181d;
+  transition: border-color 0.15s;
 }
 
 .show-map #map {
@@ -293,7 +585,7 @@ kbd {
 }
 
 #map:hover {
-  border-color: #e3c27a; /* the mouse is on the map */
+  border-color: #ffe7b4; /* the mouse is on the map */
 }
 
 #map-view {
@@ -302,18 +594,22 @@ kbd {
   height: 100%;
 }
 
-#map-message {
+#map-message,
+#map-name {
   position: absolute;
-  top: 50%;
   left: 50%;
+  background: rgb(32 37 53 / 82%);
+  pointer-events: none;
+}
+
+#map-message {
+  top: 50%;
   width: 70%;
   padding: 6px 8px;
-  border-radius: 8px;
-  background: rgb(0 0 0 / 70%);
-  font-size: 12px;
+  border-radius: 12px;
+  font-size: 13px;
   text-align: center;
   transform: translate(-50%, -50%);
-  pointer-events: none;
 }
 
 #map-message:empty {
@@ -323,19 +619,15 @@ kbd {
 /* The name of what the pin shows, with the buttons while the mouse is on the map. */
 #map-name {
   display: none;
-  position: absolute;
   bottom: 42px;
-  left: 50%;
   max-width: 60%;
   overflow: hidden;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 65%);
-  font-size: 11px;
+  padding: 1px 10px;
+  border-radius: 10px;
+  font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
   transform: translateX(-50%);
-  pointer-events: none;
 }
 
 #map:hover #map-name:not(:empty) {
@@ -347,7 +639,7 @@ kbd {
   display: none;
   position: absolute;
   left: 50%;
-  gap: 3px;
+  gap: 5px;
   transform: translateX(-50%);
 }
 
@@ -364,21 +656,8 @@ kbd {
   display: flex;
 }
 
-#map button {
-  width: 26px;
+#map .round {
+  width: 24px;
   height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: rgb(0 0 0 / 65%);
-  color: #fff;
-  font: 11px var(--icons);
-}
-
-#map button:hover {
-  background: rgb(0 0 0 / 90%);
-}
-
-#map button[hidden] {
-  display: none;
+  border-width: 2px;
 }

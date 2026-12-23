@@ -34,9 +34,11 @@ MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
-REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
+REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the stops of the slider in Settings
+DARKNESS_CHOICES = tuple(range(0, 101, 10))  # %; Alt+- and Alt+= take the same steps
 VIDEO_SIZE = (640, 400)  # the video window's first size, before the user changes it
-# darkness: of the glass in %. showing: what the round map points to, see markers.py.
+# tint: darkness of the glass in %, over the blur. Before the blur it was "darkness", which
+# had to be nearly solid; those old values are dropped. showing: what the round map points to, see markers.py.
 # only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
@@ -44,7 +46,7 @@ VIDEO_SIZE = (640, 400)  # the video window's first size, before the user change
 # they are saved as "Account 2" and so on, and the page shows them in its language.
 # language: "en" or "zh", see strings.py. None until chosen: then it follows Windows.
 # video_url and video_rect: the last video link, and where its window was.
-DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi", "only": {},
+DEFAULTS = {"tint": 30, "rect": None, "refresh": 2, "showing": "oculi", "only": {},
             "accounts": [{"name": "Account 1", "found": []}], "account": 0, "language": None,
             "video_url": None, "video_rect": None}
 MAX_ACCOUNTS = 10

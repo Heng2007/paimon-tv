@@ -15,6 +15,15 @@ class DWM_BLURBEHIND(ctypes.Structure):
                 ("hRgnBlur", wintypes.HANDLE), ("fTransitionOnMaximized", wintypes.BOOL)]
 
 
+class ACCENT_POLICY(ctypes.Structure):
+    _fields_ = [("AccentState", ctypes.c_int), ("AccentFlags", ctypes.c_int),
+                ("GradientColor", wintypes.DWORD), ("AnimationId", wintypes.DWORD)]
+
+
+class WINDOWCOMPOSITIONATTRIBDATA(ctypes.Structure):
+    _fields_ = [("Attrib", ctypes.c_int), ("pvData", ctypes.c_void_p), ("cbData", ctypes.c_size_t)]
+
+
 class MONITORINFO(ctypes.Structure):
     _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
                 ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
@@ -63,6 +72,10 @@ user32.CreateWindowExW.argtypes = [
 user32.CreateWindowExW.restype = wintypes.HWND
 user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 user32.DefWindowProcW.restype = LONG_PTR
+dwmapi.DwmSetWindowAttribute.argtypes = [
+    wintypes.HWND, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+user32.SetWindowCompositionAttribute.argtypes = [
+    wintypes.HWND, ctypes.POINTER(WINDOWCOMPOSITIONATTRIBDATA)]
 user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
 user32.SetCapture.argtypes = [wintypes.HWND]
 user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HANDLE, wintypes.BOOL]
@@ -91,6 +104,8 @@ gdi32.CreateEllipticRgn.restype = wintypes.HANDLE
 gdi32.CreateRectRgn.argtypes = [ctypes.c_int] * 4
 gdi32.CreateRectRgn.restype = wintypes.HANDLE
 gdi32.DeleteObject.argtypes = [wintypes.HANDLE]
+gdi32.GetStockObject.argtypes = [ctypes.c_int]
+gdi32.GetStockObject.restype = wintypes.HANDLE
 dwmapi.DwmEnableBlurBehindWindow.argtypes = [wintypes.HWND, ctypes.POINTER(DWM_BLURBEHIND)]
 kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
 kernel32.CreateMutexW.restype = wintypes.HANDLE
@@ -107,9 +122,13 @@ EX_TOPMOST, EX_TOOLWINDOW, WS_POPUP = 0x8, 0x80, 0x80000000
 WM_SETCURSOR, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_MOUSELEAVE = 0x20, 0x21, 0x200, 0x2A3
 WM_LBUTTONDOWN, WM_LBUTTONUP, WM_LBUTTONDBLCLK, WM_MOUSEWHEEL = 0x201, 0x202, 0x203, 0x20A
 WM_CAPTURECHANGED, MK_LBUTTON = 0x215, 1
+WM_SHOWWINDOW = 0x18
 MA_NOACTIVATE, TME_LEAVE = 3, 2
 LWA_ALPHA = 2
 DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
+DWMWA_WINDOW_CORNER_PREFERENCE, DWMWA_BORDER_COLOR = 33, 34
+DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWA_COLOR_NONE = 1, 2, 0xFFFFFFFE
+WCA_ACCENT_POLICY, ACCENT_ENABLE_BLURBEHIND, BLACK_BRUSH = 19, 3, 4
 HWND_TOPMOST = -1
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 1, 2, 4, 0x10
 SW_HIDE, SW_SHOWNOACTIVATE, SW_SHOWMINNOACTIVE = 0, 4, 7
@@ -279,6 +298,39 @@ def create_catcher_window(proc, class_name):
         WS_POPUP, 0, 0, 1, 1, None, None, module, None)
     user32.SetLayeredWindowAttributes(hwnd, 0, 1, LWA_ALPHA)  # at 0 it would get no clicks
     return hwnd
+
+
+# ---- Blur window (used by blur.py) ----
+def create_blur_window(proc, class_name):
+    """A window that shows what is behind it, blurred, and never gets the mouse.
+
+    SetWindowCompositionAttribute is not documented by Microsoft, but widely used. The
+    documented backdrops turn to a plain colour in a window that is not active.
+    """
+    module = kernel32.GetModuleHandleW(None)
+    user32.RegisterClassW(ctypes.byref(WNDCLASS(  # black shows as fully transparent
+        lpfnWndProc=proc, hInstance=module, lpszClassName=class_name,
+        hbrBackground=gdi32.GetStockObject(BLACK_BRUSH))))
+    hwnd = user32.CreateWindowExW(
+        EX_LAYERED | EX_TRANSPARENT | EX_NOACTIVATE | EX_TOPMOST | EX_TOOLWINDOW, class_name, None,
+        WS_POPUP, 0, 0, 1, 1, None, None, module, None)
+    user32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)
+    policy = ACCENT_POLICY(ACCENT_ENABLE_BLURBEHIND, 0, 0, 0)
+    user32.SetWindowCompositionAttribute(hwnd, ctypes.byref(WINDOWCOMPOSITIONATTRIBDATA(
+        WCA_ACCENT_POLICY, ctypes.addressof(policy), ctypes.sizeof(policy))))
+    return hwnd
+
+
+def round_corners(hwnd, rounded):
+    """By Windows 11 itself, 8 px at 100% scaling. Windows 10 keeps them square."""
+    for name, value in ((DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND if rounded else DWMWCP_DONOTROUND),
+                        (DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE)):  # else it draws a light edge
+        dwmapi.DwmSetWindowAttribute(hwnd, name, ctypes.byref(wintypes.DWORD(value)), 4)
+
+
+def place_under(hwnd, above, rect):
+    left, top, right, bottom = rect
+    user32.SetWindowPos(hwnd, above, left, top, right - left, bottom - top, SWP_NOACTIVATE)
 
 
 def message_loop():

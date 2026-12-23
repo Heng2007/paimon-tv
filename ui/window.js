@@ -1,5 +1,5 @@
 // Stands in for the title bar: drag anywhere to move, drag an edge to resize.
-// Buttons, links, inputs and anything inside .no-drag keep their normal clicks.
+// Buttons and anything inside .no-drag keep their normal clicks.
 const EDGE = 8;
 const NO_DRAG = 'button, a, input, select, textarea, .no-drag';
 const root = document.documentElement;
@@ -26,7 +26,8 @@ const CURSORS = {
 let cursor = '';
 addEventListener('pointermove', e => {
   if (dragging) return;
-  const wanted = !isMaximized() && !e.target.closest(NO_DRAG) && CURSORS[edgesAt(e)] || '';
+  const wanted = e.target.closest('.slider') ? 'pointer'
+    : !isMaximized() && !e.target.closest(NO_DRAG) && CURSORS[edgesAt(e)] || '';
   if (wanted !== cursor) pywebview.api.set_cursor(cursor = wanted);
 });
 
@@ -45,11 +46,3 @@ for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 document.getElementById('minimize').onclick = () => pywebview.api.minimize();
 document.getElementById('maximize').onclick = () => pywebview.api.toggle_maximized();
 document.getElementById('close').onclick = () => pywebview.api.close();
-
-// Settings: a second page of the glass, for things changed now and then.
-const toggleSettings = () => {
-  root.classList.remove('show-picker', 'show-video');
-  root.classList.toggle('show-settings');
-};
-document.getElementById('open-settings').onclick = toggleSettings;
-document.getElementById('close-settings').onclick = () => root.classList.remove('show-settings');

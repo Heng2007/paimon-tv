@@ -6,102 +6,187 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- The icons, drawn for this app. Shown with <svg><use href="#name"/></svg>. -->
+  <svg id="icons" viewBox="0 0 24 24">
+    <symbol id="gear" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="4"/>
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="3.9 3.17"/>
+      <circle cx="12" cy="12" r="2.1" fill="currentColor"/>
+    </symbol>
+    <symbol id="gears" viewBox="0 0 34 26">
+      <use href="#gear" x="0" y="2" width="24" height="24"/>
+      <use href="#gear" x="21" y="2" width="13" height="13" opacity=".5"/>
+    </symbol>
+    <symbol id="compass" viewBox="0 0 26 26">
+      <circle cx="13" cy="13" r="8.6" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".6"/>
+      <path fill="currentColor" d="M13 0l3 10 10 3-10 3-3 10-3-10-10-3 10-3z"/>
+    </symbol>
+    <symbol id="cross" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="3.6" d="M6 6l12 12M18 6L6 18"/>
+      <path fill="currentColor" d="M3.5 3.5h7l-7 7zM20.5 3.5v7l-7-7zM3.5 20.5v-7l7 7zM20.5 20.5h-7l7-7z"/>
+    </symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path class="line" d="M5 12h14"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path class="line" d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="square" viewBox="0 0 24 24"><path class="line" d="M6 6h12v12H6z"/></symbol>
+    <symbol id="squares" viewBox="0 0 24 24"><path class="line" d="M5 9.5h9.5V19H5zM9.5 5H19v9.5"/></symbol>
+    <symbol id="arrow-left" viewBox="0 0 24 24"><path class="line" d="M20 12H6M12 5l-7 7 7 7"/></symbol>
+    <symbol id="previous" viewBox="0 0 24 24"><path class="line" d="M15.5 5l-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path class="line" d="M8.5 5l7 7-7 7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path class="line" d="M4.5 12.5l5 5 10-11"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24">
+      <path class="line" d="M18.5 14a7 7 0 1 1-1.5-7"/><path fill="currentColor" d="M20.5 3v8h-8z"/>
+    </symbol>
+    <symbol id="undo-arrow" viewBox="0 0 24 24">
+      <path class="line" d="M7 8.5h7.5a4.7 4.7 0 0 1 0 9.5H8"/><path fill="currentColor" d="M9.5 2.5v12l-7-6z"/>
+    </symbol>
+    <symbol id="bin" viewBox="0 0 24 24">
+      <path class="line" d="M4 7h16M9.5 6V4h5v2"/><path fill="currentColor" d="M6 9.5h12L17 21H7z"/>
+    </symbol>
+    <symbol id="pin" viewBox="0 0 24 24">
+      <path fill="currentColor" fill-rule="evenodd" d="M12 2c4.4 0 7.5 3.200 7.5 7.300C19.5 14 12 22 12 22S4.5 14 4.5 9.300C4.5 5.200 7.600 2 12 2zm0 4L8.700 9.5 12 13l3.300-3.5z"/>
+    </symbol>
+    <symbol id="clock" viewBox="0 0 24 24">
+      <circle class="line" cx="12" cy="12" r="8.5"/><path class="line" d="M12 7v5.5l3.5 2"/>
+    </symbol>
+    <symbol id="shade" viewBox="0 0 24 24">
+      <circle class="line" cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3.5l13 8.5-13 8.5z"/></symbol>
+  </svg>
+
   <!-- Text comes from strings.js: data-text is the text, data-title the tooltip. -->
+  <header id="top-bar">
+    <button id="leave-page" class="round" data-title="back"><svg><use href="#arrow-left"/></svg></button>
+    <svg id="page-icon"><use href="#compass"/></svg>
+    <h1 id="page-title"></h1>
+    <div id="window-buttons">
+      <button id="open-settings" class="round" data-title="settings"><svg><use href="#gear"/></svg></button>
+      <button id="minimize" class="round" data-title="minimize"><svg><use href="#minus"/></svg></button>
+      <button id="maximize" class="round" data-title="maximize">
+        <svg class="enlarge"><use href="#square"/></svg><svg class="restore"><use href="#squares"/></svg>
+      </button>
+      <button id="close" class="round" data-title="close"><svg><use href="#cross"/></svg></button>
+    </div>
+  </header>
+
+  <!-- Categories at the left, options at the right. pages.js shows one of each. -->
   <main id="menu">
-    <div id="home">
-      <div id="kinds">
-        <button data-kind="oculi" data-text="oculi">Oculus</button>
-        <button data-kind="chests" data-text="chests">Chests</button>
-        <button data-kind="waypoints" data-text="waypoints">Waypoints</button>
-        <button data-kind="shrines" data-text="shrines">Shrines</button>
-        <button data-kind="puzzles" data-text="puzzles">Puzzles</button>
-        <button data-kind="ores" data-pick data-text="ores">Ores</button>
-        <button data-kind="specialties" data-pick data-text="specialties">Specialties</button>
+    <nav id="main-tabs" class="categories">
+      <button id="open-home" data-text="map">Map</button>
+      <button id="open-video" data-text="video">Video</button>
+    </nav>
+    <nav id="setting-tabs" class="categories">
+      <button data-section="account" data-text="account">Account</button>
+      <button data-section="display" data-text="display">Display</button>
+      <button data-section="language" data-text="language">Language</button>
+    </nav>
+    <nav id="regions" class="categories"></nav>
+
+    <div id="home" class="options">
+      <h2 data-text="findOnMap">Find on the map</h2>
+      <div id="kinds" class="rows">
+        <button class="row" data-kind="oculi"><span data-text="oculi">Oculus</span><svg><use href="#pin"/></svg></button>
+        <button class="row" data-kind="chests"><span data-text="chests">Chests</span><svg><use href="#pin"/></svg></button>
+        <button class="row" data-kind="waypoints"><span data-text="waypoints">Waypoints</span><svg><use href="#pin"/></svg></button>
+        <button class="row" data-kind="shrines"><span data-text="shrines">Shrines</span><svg><use href="#pin"/></svg></button>
+        <button class="row" data-kind="puzzles"><span data-text="puzzles">Puzzles</span><svg><use href="#pin"/></svg></button>
+        <button class="row" data-kind="ores" data-pick><span data-text="ores">Ores</span><svg><use href="#next"/></svg></button>
+        <button class="row" data-kind="specialties" data-pick><span data-text="specialties">Specialties</span><svg><use href="#next"/></svg></button>
       </div>
-      <div id="account-setting" class="setting">
-        <span data-text="account">Account</span>
-        <button id="previous-account" class="icon" data-title="previousAccount">&#xE76B;</button>
-        <span id="account-name"></span>
-        <button id="next-account" class="icon" data-title="nextAccount">&#xE76C;</button>
-        <button id="add-account" class="icon" data-title="addAccount">&#xE710;</button>
-        <button id="remove-account" class="icon" data-title="removeAccount">&#xE74D;</button>
-      </div>
-      <button id="open-video"><span class="icon">&#xE768;</span><span data-text="video">Video</span></button>
+      <div id="account-line"></div>
     </div>
-    <div id="video-page">
-      <div class="page-head">
-        <button id="close-video-page" class="icon" data-title="back">&#xE72B;</button>
-        <h1 data-text="video">Video</h1>
+
+    <div id="video-page" class="options">
+      <h2 data-text="video">Video</h2>
+      <div id="video-setting" class="rows">
+        <button id="paste-video" class="row" data-title="pasteVideoHelp"><span data-text="pasteVideo">Paste &amp; play</span><svg><use href="#play"/></svg></button>
+        <button id="last-video" class="row" hidden><span data-text="lastVideo">Play last</span><svg><use href="#play"/></svg></button>
+        <button id="close-video" class="row" hidden><span data-text="closeVideo">Close video</span><svg><use href="#cross"/></svg></button>
       </div>
-      <div id="video-setting" class="setting">
-        <button id="paste-video" data-text="pasteVideo" data-title="pasteVideoHelp">Paste &amp; play</button>
-        <button id="last-video" data-text="lastVideo" hidden>Play last</button>
-        <button id="close-video" data-text="closeVideo" hidden>Close video</button>
-        <span id="video-message"></span>
-      </div>
+      <div id="video-message" class="message"></div>
       <!-- The keys are set in paimon/config.py. -->
-      <div id="video-keys">
-        <div><kbd>Alt</kbd>+<kbd>&darr;</kbd></div><span data-text="playPause">Play / pause</span>
-        <div><kbd>Alt</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd></div><span data-text="skip">5 s back / forward</span>
-        <div><kbd>Alt</kbd>+<kbd>[</kbd><kbd>]</kbd></div><span data-text="volume">Volume down / up</span>
-        <div><kbd>Alt</kbd>+<kbd>'</kbd></div><span data-text="fill">Fill the window</span>
+      <h2 data-text="keys">Keys</h2>
+      <div id="video-keys" class="rows">
+        <div class="row"><span data-text="playPause">Play / pause</span><kbd>Alt</kbd><kbd>&darr;</kbd></div>
+        <div class="row"><span data-text="skip">5 s back / forward</span><kbd>Alt</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd></div>
+        <div class="row"><span data-text="volume">Volume down / up</span><kbd>Alt</kbd><kbd>[</kbd><kbd>]</kbd></div>
+        <div class="row"><span data-text="fill">Fill the window</span><kbd>Alt</kbd><kbd>'</kbd></div>
       </div>
     </div>
-    <div id="picker">
-      <div class="page-head">
-        <button id="close-picker" class="icon" data-title="back">&#xE72B;</button>
-        <h1 id="picker-title"></h1>
-      </div>
-      <div id="picker-message"></div>
-      <div id="regions"></div>
-      <div id="picks"></div>
+
+    <div id="picker" class="options">
+      <h2 id="picker-title"></h2>
+      <div id="picker-message" class="message"></div>
+      <div id="picks" class="rows"></div>
     </div>
-    <div id="settings">
-      <div class="page-head">
-        <button id="close-settings" class="icon" data-title="back">&#xE72B;</button>
-        <h1 data-text="settings">Settings</h1>
-      </div>
-      <div id="language-setting" class="setting">
-        <span data-text="language">Language</span>
+
+    <div id="settings" class="options">
+      <section data-section="account">
+        <h2 data-text="accountSettings">Account Settings</h2>
+        <div class="rows">
+          <div class="row">
+            <span data-text="accountInUse">Account in use</span>
+            <button id="previous-account" class="step" data-title="previousAccount"><svg><use href="#previous"/></svg></button>
+            <span id="account-name"></span>
+            <button id="next-account" class="step" data-title="nextAccount"><svg><use href="#next"/></svg></button>
+          </div>
+          <div class="row"><span data-text="foundCount">Things found</span><output id="account-found"></output></div>
+          <button id="add-account" class="row"><span data-text="addAccount">Add an account</span><svg><use href="#plus"/></svg></button>
+          <button id="remove-account" class="row">
+            <span data-text="removeAccount">Remove this account and its list</span>
+            <strong data-text="removeAsk">Remove?</strong><svg><use href="#bin"/></svg>
+          </button>
+        </div>
+      </section>
+      <section data-section="display">
+        <h2 data-text="roundMap">Round Map</h2>
+        <div class="rows">
+          <div id="refresh-setting" class="row">
+            <span data-text="mapRefresh">Map refresh</span>
+            <svg><use href="#clock"/></svg><output></output><div class="slider no-drag"><i></i></div>
+          </div>
+        </div>
+        <h2 data-text="window">Window</h2>
+        <div class="rows">
+          <div id="darkness-setting" class="row">
+            <span data-text="darkness">Darkness</span>
+            <svg><use href="#shade"/></svg><output></output><div class="slider no-drag"><i></i></div>
+          </div>
+        </div>
+      </section>
+      <section data-section="language">
+        <h2 data-text="languageSettings">Language Settings</h2>
         <!-- Each language in its own words, so anyone can find theirs. -->
-        <button data-language="en" lang="en">English</button>
-        <button data-language="zh" lang="zh-CN">中文</button>
-      </div>
-      <div id="refresh-setting" class="setting">
-        <span data-text="mapRefresh">Map refresh</span>
-        <button data-seconds="0.5">0.5 s</button>
-        <button data-seconds="1">1 s</button>
-        <button data-seconds="2">2 s</button>
-        <button data-seconds="5">5 s</button>
-      </div>
+        <div id="language-setting" class="rows">
+          <button class="row" data-language="en" lang="en"><span>English</span></button>
+          <button class="row" data-language="zh" lang="zh-CN"><span>中文</span></button>
+        </div>
+      </section>
     </div>
   </main>
-  <div id="window-buttons">
-    <button id="open-settings" data-title="settings">&#xE713;</button>
-    <button id="minimize" data-title="minimize">&#xE921;</button>
-    <button id="maximize" data-title="maximize"></button>
-    <button id="close" data-title="close">&#xE8BB;</button>
-  </div>
+
   <div id="map" class="no-drag">
     <canvas id="map-view"></canvas>
     <div id="map-message"></div>
     <div id="map-tools">
-      <button id="refresh" data-title="refresh">&#xE72C;</button>
-      <button id="found" data-title="found">&#xE73E;</button>
-      <button id="undo" data-title="undo">&#xE7A7;</button>
+      <button id="refresh" class="round" data-title="refresh"><svg><use href="#turn"/></svg></button>
+      <button id="found" class="round" data-title="found"><svg><use href="#check"/></svg></button>
+      <button id="undo" class="round" data-title="undo"><svg><use href="#undo-arrow"/></svg></button>
     </div>
     <div id="map-name"></div>
     <div id="map-buttons">
-      <button id="zoom-out" data-title="zoomOut">&#xE738;</button>
-      <button id="back" data-title="back">&#xE72B;</button>
-      <button id="zoom-in" data-title="zoomIn">&#xE710;</button>
+      <button id="zoom-out" class="round" data-title="zoomOut"><svg><use href="#minus"/></svg></button>
+      <button id="back" class="round" data-title="back"><svg><use href="#arrow-left"/></svg></button>
+      <button id="zoom-in" class="round" data-title="zoomIn"><svg><use href="#plus"/></svg></button>
     </div>
   </div>
   <script src="strings.js"></script>
   <script src="window.js"></script>
+  <script src="slider.js"></script>
   <script src="map.js"></script>
   <script src="picker.js"></script>
   <script src="accounts.js"></script>
   <script src="video.js"></script>
+  <script src="pages.js"></script>
 </body>
 </html>
