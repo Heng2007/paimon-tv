@@ -193,10 +193,11 @@
       <section data-section="keys">
         <h2 data-text="roundMap">Round Map</h2>
         <div class="rows">
-          <div class="row"><span data-text="foundKey">Mark as "got it"</span><kbd>Alt</kbd><kbd id="found-key"></kbd></div>
+          <button class="row" data-action="found"><span data-text="foundKey">Mark as "got it"</span><kbd>Alt</kbd><kbd></kbd></button>
+          <button class="row" data-action="undo"><span data-text="undoKey">Undo "got it"</span><kbd>Alt</kbd><kbd></kbd></button>
         </div>
         <div id="key-message" class="message"></div>
-        <div id="found-keys" class="keyboard"></div>
+        <div id="key-choices" class="keyboard"></div>
       </section>
       <section data-section="language">
         <h2 data-text="languageSettings">Language Settings</h2>

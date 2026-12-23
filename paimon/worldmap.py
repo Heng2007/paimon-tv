@@ -7,6 +7,7 @@ own units: x to the east and y to the south, from the map's origin.
 import collections
 import functools
 import gzip
+import itertools
 import json
 import shutil
 import threading
@@ -287,7 +288,16 @@ class WorldMap:
         left = self.places(kind, only, done)
         if not left:
             return None
-        number, label, px, py, layer = min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2)
+        return self.describe(min(left, key=lambda p: (p[2] - x) ** 2 + (p[3] - y) ** 2))
+
+    def find(self, number):
+        """The place with that id, or None."""
+        everything = itertools.chain.from_iterable(self.info["markers"].values())
+        return next((self.describe(place) for place in everything if place[0] == number), None)
+
+    def describe(self, place):
+        """One of places(), in the way that the page wants it."""
+        number, label, x, y, layer = place
         names = self.names(label)
         return {"id": number, "label": label, "name": names["en"], "names": names,
-                "x": px, "y": py, "layer": self.layers.get(layer)}
+                "x": x, "y": y, "layer": self.layers.get(layer)}

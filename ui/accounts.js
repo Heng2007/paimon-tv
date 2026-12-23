@@ -8,7 +8,6 @@ const CAREFUL = 600; // ms: a second click sooner than this is a double click, n
 let account = null, asking = null, askedAt = 0; // asking: timer while "Remove?" shows
 
 function showAccount(summary) {
-  if (account && account.index !== summary.index) lastFound = null; // undo was for the other list
   const newCounts = account && (account.index !== summary.index || account.found !== summary.found);
   account = summary;
   if (newCounts && page === 'data') loadCounts(); // the map was opened from there

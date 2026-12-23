@@ -11,7 +11,7 @@ TEXT = {
         "taken": "Another app already uses these hotkeys:",
         # hotkey actions, see config.KEYS
         "map": "map", "lock": "lock", "hide": "hide", "clearer": "clearer", "darker": "darker",
-        "found": "got it, on the round map",
+        "found": "round map: got it", "undo": "round map: undo",
         "play": "video: play / pause", "back": "video: 5 s back", "forward": "video: 5 s forward",
         "quieter": "video: quieter", "louder": "video: louder", "fill": "video: fill the window",
     },
@@ -19,7 +19,7 @@ TEXT = {
         "running": "Paimon TV 已经在运行。\n如果它被隐藏了，请按 Alt+{key}。",
         "taken": "这些快捷键已被其他程序占用：",
         "map": "地图", "lock": "锁定", "hide": "隐藏", "clearer": "更透明", "darker": "更暗",
-        "found": "圆形地图：已获得",
+        "found": "圆形地图：已获得", "undo": "圆形地图：撤销",
         "play": "视频：播放 / 暂停", "back": "视频：后退 5 秒", "forward": "视频：前进 5 秒",
         "quieter": "视频：音量减", "louder": "视频：音量加", "fill": "视频：画面铺满窗口",
     },

@@ -355,7 +355,8 @@ button.row:active {
   background-color: #d5ccba;
 }
 
-button.row:disabled {
+button.row:disabled,
+.key:disabled {
   opacity: 0.45;
   pointer-events: none;
 }
