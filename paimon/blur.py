@@ -13,6 +13,7 @@ class Blur:
     def __init__(self):
         self.proc = win32.WNDPROC(win32.user32.DefWindowProcW)  # kept, or Python would free it
         self.hwnd = None
+        self.rounded = None
         ready = threading.Event()
         threading.Thread(target=self.run, args=(ready,), daemon=True).start()
         ready.wait()
@@ -23,10 +24,15 @@ class Blur:
         ready.set()
         win32.message_loop()
 
-    def place(self, rect, glass=None):
-        """Cover rect, right under the window glass. No blur if rect is None."""
+    def place(self, rect, glass=None, rounded=True):
+        """Cover rect, right under the window glass. No blur if rect is None.
+        rounded: its corners, as those of the page in ui/style.css.
+        """
         if rect is None:
             win32.show(self.hwnd, False)
             return
+        if rounded != self.rounded:
+            self.rounded = rounded
+            win32.round_corners(self.hwnd, rounded)
         win32.place_under(self.hwnd, glass, rect)
         win32.show(self.hwnd, True)

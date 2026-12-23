@@ -73,8 +73,9 @@ Not merged; the user decides when. Commit work for it on `genshin-ui` only.
 - **Background**: really blurred. `blur.py` keeps an empty window right under the glass, for which
   Windows blurs what is behind (`SetWindowCompositionAttribute`, undocumented but widely used;
   the documented backdrops turn plain in a window that is not active). `overlay.refresh()` moves
-  it with the glass and hides it for the round map, also before the minimap is captured. It
-  has square corners, so the glass has too. `body::before` only paints a tint, whose opacity is
+  it with the glass and hides it for the round map, also before the minimap is captured. Its
+  corners are rounded by Windows 11 (`win32.round_corners`; a window region does not cut the
+  blur), and the page's by `clip-path` to match: 8 px, none when maximized. `body::before` only paints a tint, whose opacity is
   the darkness setting (30% at first). The setting is saved as `tint`: the old `darkness`
   belonged to the unblurred glass and is dropped. Blur shows only on the real screen, not
   on an invisible desktop. Not tried: Windows 10, or with "Transparency effects" turned off.

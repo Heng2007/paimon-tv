@@ -72,6 +72,8 @@ user32.CreateWindowExW.argtypes = [
 user32.CreateWindowExW.restype = wintypes.HWND
 user32.DefWindowProcW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 user32.DefWindowProcW.restype = LONG_PTR
+dwmapi.DwmSetWindowAttribute.argtypes = [
+    wintypes.HWND, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
 user32.SetWindowCompositionAttribute.argtypes = [
     wintypes.HWND, ctypes.POINTER(WINDOWCOMPOSITIONATTRIBDATA)]
 user32.DispatchMessageW.argtypes = [ctypes.POINTER(wintypes.MSG)]
@@ -124,6 +126,8 @@ WM_SHOWWINDOW = 0x18
 MA_NOACTIVATE, TME_LEAVE = 3, 2
 LWA_ALPHA = 2
 DWM_BB_ENABLE, DWM_BB_BLURREGION = 1, 2
+DWMWA_WINDOW_CORNER_PREFERENCE, DWMWA_BORDER_COLOR = 33, 34
+DWMWCP_DONOTROUND, DWMWCP_ROUND, DWMWA_COLOR_NONE = 1, 2, 0xFFFFFFFE
 WCA_ACCENT_POLICY, ACCENT_ENABLE_BLURBEHIND, BLACK_BRUSH = 19, 3, 4
 HWND_TOPMOST = -1
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 1, 2, 4, 0x10
@@ -315,6 +319,13 @@ def create_blur_window(proc, class_name):
     user32.SetWindowCompositionAttribute(hwnd, ctypes.byref(WINDOWCOMPOSITIONATTRIBDATA(
         WCA_ACCENT_POLICY, ctypes.addressof(policy), ctypes.sizeof(policy))))
     return hwnd
+
+
+def round_corners(hwnd, rounded):
+    """By Windows 11 itself, 8 px at 100% scaling. Windows 10 keeps them square."""
+    for name, value in ((DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND if rounded else DWMWCP_DONOTROUND),
+                        (DWMWA_BORDER_COLOR, DWMWA_COLOR_NONE)):  # else it draws a light edge
+        dwmapi.DwmSetWindowAttribute(hwnd, name, ctypes.byref(wintypes.DWORD(value)), 4)
 
 
 def place_under(hwnd, above, rect):

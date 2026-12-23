@@ -122,7 +122,7 @@ class Overlay:
             return
         win32.raise_to_top(self.hwnd)
         rect = win32.get_rect(self.hwnd)  # None while minimized
-        self.blur.place(None if self.menu_rect else rect, self.hwnd)
+        self.blur.place(None if self.menu_rect else rect, self.hwnd, rounded=not self.restore_rect)
         if self.locked and not self.menu_rect:
             rect = None
         self.mouse.place(rect, is_round=bool(self.menu_rect))
