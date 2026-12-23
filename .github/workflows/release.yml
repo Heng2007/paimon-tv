@@ -1,0 +1,33 @@
+# Puts the packaged app under Releases. Runs when __version__ in paimon/__init__.py
+# is raised on main. See "The two versions" in docs/HANDOFF.md.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [paimon/__init__.py]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Build, unless this version is out already
+        shell: bash
+        run: |
+          version=$(sed -n 's/^__version__ = "\([^"]*\)".*/\1/p' paimon/__init__.py)
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "v$version is out already"
+            exit 0
+          fi
+          python package/build.py
+          gh release create "v$version" "dist/Paimon-TV-$version.zip" --target "$GITHUB_SHA" \
+            --title "Paimon TV $version" --notes-file package/release-notes.md

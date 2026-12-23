@@ -89,6 +89,7 @@
     <nav id="setting-tabs" class="categories">
       <button data-section="account" data-text="account">Account</button>
       <button data-section="display" data-text="display">Display</button>
+      <button data-section="keys" data-text="keys">Keys</button>
       <button data-section="language" data-text="language">Language</button>
     </nav>
     <nav id="regions" class="categories"></nav>
@@ -123,7 +124,7 @@
     <div id="rename" class="options">
       <h2 data-text="newName">Name of This Account</h2>
       <div class="rows"><div class="row"><span id="typed-name"></span></div></div>
-      <div id="letter-keys"></div>
+      <div id="letter-keys" class="keyboard"></div>
       <div id="other-keys">
         <button id="shift-key" class="key" data-title="shift"><svg><use href="#shift"/></svg></button>
         <button id="space-key" class="key" data-text="space">Space</button>
@@ -193,6 +194,14 @@
           </div>
         </div>
       </section>
+      <section data-section="keys">
+        <h2 data-text="roundMap">Round Map</h2>
+        <div class="rows">
+          <div class="row"><span data-text="foundKey">Mark as "got it"</span><kbd>Alt</kbd><kbd id="found-key"></kbd></div>
+        </div>
+        <div id="key-message" class="message"></div>
+        <div id="found-keys" class="keyboard"></div>
+      </section>
       <section data-section="language">
         <h2 data-text="languageSettings">Language Settings</h2>
         <!-- Each language in its own words, so anyone can find theirs. -->
@@ -227,6 +236,7 @@
   <script src="accounts.js"></script>
   <script src="data.js"></script>
   <script src="rename.js"></script>
+  <script src="keys.js"></script>
   <script src="video.js"></script>
   <script src="pages.js"></script>
 </body>

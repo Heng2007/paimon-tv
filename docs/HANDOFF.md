@@ -11,7 +11,9 @@ Last updated: 2026-12-23.
    not make, ask the user before touching them.
 2. Commit and push every change to `main`. The user asked for this.
 3. In the same commit, add an entry to [CHANGELOG.md](CHANGELOG.md), and update
-   this file if anything here is no longer true.
+   this file if anything here is no longer true. The same goes for the two READMEs, for
+   players: `README.md` in English and `README.zh-CN.md` in Simplified Chinese. Keep them saying
+   the same, with the official game terms of each language.
 4. Stress test every change before pushing (the user asked for this): fast random
    clicks and hotkeys, many refreshes in a row, memory growth, and all features.
 5. Never read, hook, or inject into the game process, and never use a keyboard
@@ -112,6 +114,31 @@ Things found on the way: `mouse.py` kept the mouse capture after a lost release,
 next press ended at once (so the next drag or click did nothing). It now lets go. It also ends a drag when
 its window is hidden, as by locking. Add an account is greyed when there are 10, not hidden:
 Remove would move under the mouse.
+
+## The two versions
+
+The user wants both, side by side, from the same code:
+
+- **With Python**: `Paimon TV.bat`. The user starts it this way. The code runs as it is in the folder.
+- **Packaged**: `Paimon TV.exe` with Python and the packages in its folder, for players without Python.
+  `py -3.11 package/build.py` makes it with PyInstaller, in about a minute, as
+  `dist/Paimon-TV-<version>.zip` (53 MB). `build/` and `dist/` are not in git.
+
+They share the data folder (settings, lists, map, sign-ins), and the single-instance name, so only one runs.
+
+- **Packages** and their versions are in `requirements.txt`, for both. A new package has to be there, and its
+  licence ends up in `licenses` by itself; if it comes without one, put that in `package/licenses`.
+- **A new file** that is not Python and not in `ui/` must be added to `datas` in `package/app.spec`.
+- **To release**: build and try the package, then raise `__version__` in `paimon/__init__.py` on `main`.
+  GitHub Actions (`.github/workflows/release.yml`) builds it again and puts it under Releases as
+  `v<version>`. A version that is out already is left alone. Ordinary commits do not release anything.
+- **`Paimon TV.exe.config` must stay beside the exe.** Files unpacked from a download are marked by
+  Windows, and .NET refuses to load marked files without this setting: the app then ends with "Failed to resolve
+  Python.Runtime.Loader.Initialize". It does not happen with a package built on the same PC,
+  so test with the mark (`Zone.Identifier`, `ZoneId=3`) on every file.
+- One folder and not one exe file: a single file unpacks itself at each start, which is slower and makes
+  antivirus programs suspicious. It is not signed, so Windows warns at the first start.
+- In the package there is no console, and `sys.stdout` is None: `print` does nothing there.
 
 ## Names of accounts, and the Data page
 
@@ -322,6 +349,8 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 |---|---|
 | `CLAUDE.md` | Points Claude agents to this file. Keep the notes here, not there. |
 | `Paimon TV.bat` | Launcher. The first run creates the venv, then it starts `main.py`. |
+| `requirements.txt` | The packages, with versions, for both versions of the app. |
+| `package/` | Makes the packaged app: `build.py`, `app.spec`, the icon (drawn for this app). |
 | `main.py` | Entry point; allows only one running copy. |
 | `paimon/config.py` | Hotkeys, paths, saved settings. |
 | `paimon/overlay.py` | The window and the action behind each hotkey. |
@@ -349,11 +378,16 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `ui/strings.js` | All the page's text in English and Chinese. |
 
 - Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
-  player position. Versions are pinned in `Paimon TV.bat`.
+  player position. Versions are pinned in `requirements.txt`.
 - The venv, settings and browser data are in `%USERPROFILE%\.video-overlay`, not
   in the repo. Set `OVERLAY_DATA` to use another data folder when testing.
 - New hotkey: add the key to `KEYS` in `config.py` and the action to
   `self.actions` in `overlay.py`, under the same name.
+- The hotkey for "got it" (`found`) is the only one that the user can change (`found_key` in `settings.json`,
+  `ui/keys.js`, Settings / Keys). It starts as Alt+. because the game is not known to use that key: the game may still notice
+  a key that we take. Numbers can't be picked, as Alt and a number is an attack in the game. Only the hotkeys' own
+  thread can register another key, so `change()` in `hotkeys.py` sends it a message and waits. Never call that
+  with the overlay's lock held: that thread may be waiting for the lock (`set_found_key` in `overlay.py`).
 - Glass: `win32.make_glass` plus a black form background makes the window
   transparent, and `ui/style.css` paints the dark glass. Anything the page does not
   paint shows the game, so text needs its own contrast over bright and dark scenes.
@@ -546,6 +580,18 @@ downloads, restart), both pages with full counts from 240x135 to 1920x1032, and 
 and video, 40 slider and 39 picking checks. Three random runs on these pages (1,991, 2,649 and 1,610
 actions): no errors, names always valid, memory and handles steady.
 
+The packaged app (2026-12-23): the 76 page and video, 40 slider, 39 picking, 28 naming, 17 data and 7 glass
+checks and two random runs, all on the packaged files, in a folder with Chinese letters and a space
+and with every file marked as downloaded. The tests replaced only `main.py` by a test. The real exe, from its unpacked
+zip, and the `.bat` in a new user profile were started up to the message that a copy is running already.
+Data saved by the package was read by the Python version.
+
+The hotkey for "got it", on the invisible desktop: 34 checks (marks what shows, message, undo, five presses at
+once, not on the glass or while hidden, ores, unknown place, changing it, a key that another app has, 30 changes at once,
+both languages from 240x135 to 1920x1032), and the real `RegisterHotKey` with keys that no keyboard has (F13 to F16): changed,
+refused, 3,000 changes in a row, 6 threads at once. Stress: 2,873 random clicks and hotkeys with it, no errors, memory and
+handles steady. The older 76, 40, 39, 28, 17 and 7 checks pass.
+
 The waypoint to teleport to, on `waypoint-travel` (none of it in the running game):
 
 - All waypoints on the round map: 15 checks (each one in view is drawn at five zooms, gray ones, other layer, switch,
@@ -573,6 +619,8 @@ The waypoint to teleport to, on `waypoint-travel` (none of it in the running gam
 
 - The waypoint marks in the running game: how the map looks at the farthest zoom, undiscovered regions, the icons
   while the map opens, and what the game itself does meanwhile. Also Windows display scaling.
+- The hotkey for "got it" in the running game.
+- The packaged app on a PC without Python, on Windows 10, and with other antivirus programs.
 - The Genshin look in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
 - The video's character in the real game, next to the player's own arrow, and what it
   costs there.

@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 17:05 - A hotkey for "got it"
+- Alt+. marks what the round map points to as "got it" and shows the next one, like the button with the tick, but without the mouse. The map says what was marked for two seconds; the undo button still takes it back.
+- New section "Keys" in Settings: click another key on the drawn keyboard to use that one with Alt. If another app already has it, the page says so and the old key stays.
+- It only works while the round map is open.
+
 ### 16:40 - All waypoints on the round map (branch `waypoint-travel`)
 - The round map shows every teleport waypoint, Statue of The Seven and domain, with the game's own icons, not only the closest one. Zoomed far out they are dots, so they do not pile up.
 - The one to teleport to has a ring in the same color as on the game's map: yellow for the video's character, cream without a video.
@@ -23,6 +28,18 @@ Add an entry in the same commit as the change it describes.
 ### 14:05 - The game's big map is read faster and more exactly (branch `waypoint-travel`)
 - Finding you on the big map (M) takes about 0.1 s of work instead of 0.4 to 1.7 s, and the place is exact to about a pixel.
 - A map that shows in the video window is no longer mistaken for the game's own.
+
+### 12:59 - A second version that needs no Python (1.0.0)
+- `Paimon TV.exe`: unpack the zip from Releases and start it. Nothing else to install. `Paimon TV.bat` stays for those who have Python; both share the same settings and lists.
+- Raising the version number on `main` builds the app on GitHub and puts it under Releases.
+- An icon of its own, and the licences of everything inside.
+- The READMEs explain both ways to install.
+
+### 12:48 - MIT license
+- The code is now under the MIT License (`LICENSE`), and both READMEs say so. The Philosopher font keeps its own licence.
+
+### 12:40 - README in English and Chinese
+- What Paimon TV does, how to install and use it, the hotkeys and the limits, for players. `README.md` is in English and `README.zh-CN.md` in Simplified Chinese, each with the game's official terms.
 
 ### 12:12 - Names for accounts, and a Data page
 - Accounts can have a name of your own: Settings, Account, "Change its name". You click the letters on the page, since the overlay never takes the keyboard from the game. Paste puts in a name you copied, such as a Chinese one. Saving an empty name brings the number back.
