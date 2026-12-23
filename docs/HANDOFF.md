@@ -26,7 +26,10 @@ Last updated: 2026-12-22.
 
 This branch adds Simplified Chinese next to English (the user: many players are
 Chinese). It is not merged into `main`; the user decides when. Until then, commit
-work for it on `second-language` only. What it adds:
+work for it on `second-language` only. `main` was merged into it on 2026-12-22. The
+video's messages are sent by name to `ui/strings.js`, and what shows over the video is
+in `VIDEO` in `paimon/strings.py`; the tooltips of the video's own bar keep the language
+the app started with. What it adds:
 
 - A Settings page on the glass (gear button next to minimize; arrow back). It has
   Language (English / 中文) and Map refresh, which moved there from the glass.
@@ -69,7 +72,7 @@ screen for the video. What it adds:
   `show-video` on the root), since the user found the first page too crowded. It shows
   the hotkeys as drawn keys (`<kbd>`); the user prefers symbols to text there. If you
   change a video key in `config.py`, change it in `ui/index.html` too. The
-  `second-language` branch has the same `#home` and `.page-head` for its own pages.
+  other pages (settings, picking) use the same `#home` and `.page-head`.
 - On that page: **Paste & play** opens the link on the clipboard (copy it
   in any browser first), **Play last** opens the last one again, **Close video**.
   The overlay can't take typing, so the clipboard is the way in. Only http(s)
@@ -190,16 +193,20 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   mouse handling; buttons, links and inputs are already excluded.
 - Player position: `locate.py` compares a screenshot of the minimap with the map
   (template matching, no trained model). It reads the screen only, never the game.
-  The game zooms the minimap differently in different places: 0.56 map units per
-  pixel near Liyue Harbor, 1.67 at the Court of Fontaine (at 1080p). Both are always
-  tried; the refresh button also tries zooms not seen yet. If the user reports a
-  place it never finds, measure the zoom there first. It returns nothing unless
+  The game zooms the minimap differently in different places, in map units per pixel at
+  1080p: 1.67 (5/3) at the Court of Fontaine, 0.56 (5/9) near Liyue Harbor, 0.83 (5/6)
+  in some caves and indoors, such as the Extraction Research Center in Snezhnaya. All
+  three are always tried; the refresh button also tries zooms not seen yet. If the user
+  reports a place it never finds, measure the zoom there first (that was the reason
+  twice). White icons are left out of the comparison (fourth channel). Near the last
+  place, another zoom than before must fit very well (`SURE`), except just after the big
+  map showed the place. It returns nothing unless
   the best place clearly beats the second best, so prefer "unsure" over a guess if
   you tune it. Whole map: 2 s per zoom on
   two processor threads. Near the last position: about 0.1 s.
 - Automatic refresh: the timer is in `ui/map.js`, the limits in `guide.py`. It does
   nothing while the map is closed or hidden or the minimap looks the same, and
-  searches the whole map at most every 10 s, because that is heavy while a game
+  searches the whole map at most every 15 s, because that is heavy while a game
   runs. If it loses the player, the last position stays, faded. Dragging or zooming
   stops the view from following until refresh or got it is pressed.
 - Big map (the user's idea, as a backup): when the minimap gives no position, `guide.py`
@@ -305,6 +312,10 @@ glass/map stress tests gave the same results as before.
 The video page: 64 checks (it fits the user's 492x312 glass, also with a message; opening
 the map from it and coming back; 60 fast page changes) and two random runs of 1,157
 and 1,093 actions, all right.
+
+After `main` was merged into `second-language`: 76 video and page checks in both languages,
+39 checks of picking, and random runs of 443, 362 and 429 actions with language switches,
+all right. Nothing English is left in Chinese except the Alt keys and "YouTube".
 
 ## Not tested yet
 

@@ -11,7 +11,7 @@ from .locate import Locator, minimap_area
 from .markers import KINDS, OCULI, ONCE, PICKABLE
 from .worldmap import WorldMap
 
-FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
+FULL_SEARCH_EVERY = 15  # seconds, at most, for automatic refreshes
 SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
 
 # Errors are sent by name; ui/strings.js has them in words.
