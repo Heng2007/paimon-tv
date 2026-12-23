@@ -214,6 +214,9 @@ checklist, resin timer, character builds.
   (`win32.get_clipboard_text`, read only).
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
+- A window minimized at the map's size comes back at that size, whatever `set_rect` was
+  told meanwhile. So `minimize` and `close` do nothing while `menu_rect` is set (a click
+  can arrive just after the map opened), and `close_map` restores the window first.
 - Hotkeys, page calls and the timer run on different threads, none of them the UI
   thread. Anything in `overlay.py` that changes the window or its state needs
   `@one_at_a_time`; without it, opening the map twice at once lost the glass's size.

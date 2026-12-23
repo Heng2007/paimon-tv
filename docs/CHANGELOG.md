@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 23:03 - Fixed: glass coming back the size of the map
+- Clicking minimize just as the map opened could bring the glass back as small as the map, and clicking close then could end the app. Both clicks are now ignored while the map is open.
+- Fixed an error when a drag started just as the glass was minimized.
+
 ### 20:28 - Video player merged into main
 - The video window and its page on the glass are now part of the main version.
 
