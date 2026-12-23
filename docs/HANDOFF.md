@@ -22,11 +22,10 @@ Last updated: 2026-12-22.
 6. Never let the overlay become the active window (no `SetForegroundWindow`, no
    clickable web page). The game minimizes itself when it loses focus.
 
-## Branch `second-language`
+## Languages, settings page and picking
 
-This branch adds Simplified Chinese next to English (the user: many players are
-Chinese). It is not merged into `main`; the user decides when. Until then, commit
-work for it on `second-language` only. `main` was merged into it on 2026-12-22. The
+This adds Simplified Chinese next to English (the user: many players are
+Chinese). Merged into `main` at the user's request. The
 video's messages are sent by name to `ui/strings.js`, and what shows over the video is
 in `VIDEO` in `paimon/strings.py`; the tooltips of the video's own bar keep the language
 the app started with. What it adds:
@@ -62,8 +61,8 @@ is now part of `main`: see "Video player" below.
 
 Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
 Merged into `main` on 2026-12-22 at the user's request. Other branches, not merged:
-`second-language` (English and Chinese, settings page, picking one specialty or ore) and
-`video-tracker` (the video's character on the round map). On those, push to that branch.
+`video-tracker` (the video's character on the round map) and `genshin-ui` (the glass in the
+style of the game's settings). On those, push to that branch.
 
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
@@ -131,7 +130,7 @@ Things that matter when changing it:
 The overlay has two views:
 
 - **Glass menu**: dark glass with window buttons, one button for each kind of thing to
-  find, and the account in use. On the `second-language` branch, a gear opens Settings
+  find, and the account in use. A gear opens Settings
   with the language and how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
   these); on `main` the refresh row is on the glass itself. The user tried clear glass and chose dark. New options go here as buttons.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
@@ -264,7 +263,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   must be readable at a glance or have a hotkey.
 - `Paimon TV.bat` must keep CRLF line endings.
 
-- Picking one (branch `second-language`): kinds in `PICKABLE` in `markers.py` open a page
+- Picking one: kinds in `PICKABLE` in `markers.py` open a page
   of the glass instead of the map. The user wants one at a time, the closest one first,
   and every spot of it after zooming in or out. There was an Any choice; the user had it
   removed, so these kinds always need a pick.

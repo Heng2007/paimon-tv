@@ -5,6 +5,9 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 23:52 - Settings, Chinese and picking a specialty merged into main
+- The Settings page, English / 中文, and picking one specialty or ore are now part of the main version.
+
 ### 23:33 - Video player joined, in Chinese too (branch `second-language`)
 - This branch now has everything from `main`: the video player, the cave fix and the minimize fix.
 - The Video page, its messages and the short messages over the video follow the language chosen in Settings.
