@@ -10,7 +10,6 @@ the catcher then asks it which spots it handles itself, such as the edges.
 import ctypes
 import json
 import threading
-from ctypes import wintypes
 
 from . import win32
 

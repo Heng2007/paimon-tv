@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 18:08 - Tidied up GitHub
+- The five old branches are gone from GitHub. All of their work is in the main version, so nothing is lost.
+- One line of code that nothing used was removed.
+
 ### 18:00 - Only one ring
 - The game's own map (M) now shows only the yellow ring, around the waypoint closest to the video's character. The thinner rings, the arrows at the edge and the small yellow arrow are gone.
 - Without a video there is no ring, also not on the round map; before, a cream one marked the waypoint closest to what the round map points to.

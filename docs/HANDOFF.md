@@ -40,7 +40,7 @@ the app started with. What it adds:
   for Python's message boxes. In the page, `data-text="key"` sets an element's text
   and `data-title="key"` its tooltip; code calls `t('key', ...)`. Anything that
   shows text after a switch adds a function to `languageListeners`. When merging
-  another branch (such as `video-player`), put its new text into those files.
+  another branch, put its new text into those files.
 - Errors from Python to the page are names (`"unknown"`, `"downloadFailed"`), not
   sentences; the page has them in words. Keep it that way, so a switch changes them.
 - An account without a name of its own is saved as "Account 2", and the page shows that
@@ -235,7 +235,8 @@ Things that matter when changing it:
 ## The video's character
 
 Made by a third agent on `video-tracker`, merged into `main` on 2026-12-23 at the user's
-request. All branches are in `main` now; work goes there.
+request. All branches are in `main`; work goes there. The five old ones (`genshin-ui`, `second-language`, `video-player`,
+`video-tracker`, `waypoint-travel`) were deleted from GitHub on 2026-12-23, at the user's request.
 
 User story: the tutorial shows the game's minimap too, and the user wants a second
 arrow on our round map where the video's character is. It is yellow, as the user drew it
