@@ -5,6 +5,13 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 21:57 - See where the video's character is (branch video-tracker)
+- While a video plays, the round map shows a second, yellow arrow where the character of the video is, next to your own blue one. It reads the minimap in the video's top left corner, also when the creator enlarged it.
+- If they are outside the circle, small chevrons at its edge point the way: one is near, three is far. If you are close enough, the map zooms out to show both.
+- The arrow fades while the video's minimap can't be read, and goes away when the video jumps far, changes or closes.
+- When the video shows the game's big map, the place is read from that too.
+- New "On the map" button on the Video page turns it on or off. It starts on.
+
 ### 20:18 - Video has its own page (branch video-player)
 - The first page of the glass only has one Video button now, so it is less crowded. Paste & play, Play last, Close video and the keys are on the page it opens.
 - The keys are drawn as little keyboard keys instead of written as text.

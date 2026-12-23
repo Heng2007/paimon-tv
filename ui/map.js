@@ -7,6 +7,8 @@ const MIN_ZOOM = 0.03, MAX_ZOOM = 3; // screen pixels per map unit
 const START_ZOOM = 1.2;              // the closest a refresh zooms in by itself
 const PIN = 13;                      // half a pin's width
 const EDGE_ROOM = 52;                // keeps the pin clear of the buttons
+const GUIDE_ROOM = 22;               // the same for the video's character, which can go nearer the edge
+const GUIDE_ZOOM = 0.25;             // and the widest view that is shown to get them in
 
 const map = document.getElementById('map');
 const canvas = document.getElementById('map-view');
@@ -17,6 +19,7 @@ let origin = null;      // set once the map is ready
 let view = { x: 0, y: 0, zoom: START_ZOOM }; // what is in the middle
 let player = null, layer = null, target = null, // layer: underground or underwater, or null
   lastFound = null, busy = false;
+let guide = null;       // the video's character, see followVideoCharacter
 let following = true;   // keep the player in the middle, until the user moves the map
 let lost = false;       // the player shown is where they were last seen
 let checking = false;   // an automatic refresh is running
@@ -26,6 +29,7 @@ let misses = 0;         // automatic refreshes in a row that did not find the pl
 function showMap(size) {
   root.style.setProperty('--circle', size / devicePixelRatio + 'px');
   root.classList.add('show-map');
+  guide = null; // the video may have been closed
   refresh();
 }
 
@@ -80,15 +84,34 @@ async function refreshQuietly() {
   }
 }
 
+// The character of the video playing, if there is one. Not while a refresh is running,
+// since both search the map.
+let askingVideo = false;
+async function followVideoCharacter() {
+  if (askingVideo || busy || !player || !root.classList.contains('show-map')) return;
+  askingVideo = true;
+  try {
+    const result = await pywebview.api.follow_video();
+    if (result.unchanged || !result.video && !guide) return;
+    guide = result.video;
+    if (following) center();
+    draw();
+  } finally {
+    askingVideo = false;
+  }
+}
+
 // ---- How often, chosen on the glass ----
 const choices = [...document.querySelectorAll('#refresh-setting button')];
-let refreshEvery = 0, timer = null; // seconds
+let refreshEvery = 0, timer = null, videoTimer = null; // seconds
 
 function showRefresh(seconds) {
   if (seconds === refreshEvery) return;
   refreshEvery = seconds;
   clearInterval(timer);
   timer = setInterval(refreshQuietly, seconds * 1000);
+  clearInterval(videoTimer);
+  videoTimer = setInterval(followVideoCharacter, Math.max(1, seconds) * 1000);
   for (const choice of choices) {
     choice.setAttribute('aria-pressed', Number(choice.dataset.seconds) === seconds);
   }
@@ -111,11 +134,16 @@ function show(result) {
   draw();
 }
 
-// The player in the middle, zoomed so the target fits too.
+// The player in the middle, zoomed so the target fits too, and the video's character
+// unless that takes a much wider view.
 function center() {
-  const room = map.clientWidth / 2 - EDGE_ROOM;
-  const distance = target ? Math.hypot(target.x - player.x, target.y - player.y) : 0;
-  view = { x: player.x, y: player.y, zoom: clampZoom(Math.min(START_ZOOM, room / (distance || 1))) };
+  const fit = (thing, room) => room / (Math.hypot(thing.x - player.x, thing.y - player.y) || 1);
+  let zoom = Math.min(START_ZOOM, target ? fit(target, map.clientWidth / 2 - EDGE_ROOM) : Infinity);
+  if (guide) {
+    const both = Math.min(zoom, fit(guide, map.clientWidth / 2 - GUIDE_ROOM));
+    if (both > GUIDE_ZOOM) zoom = both;
+  }
+  view = { x: player.x, y: player.y, zoom: clampZoom(zoom) };
 }
 
 async function markFound(number, isFound) {
@@ -126,6 +154,8 @@ async function markFound(number, isFound) {
 }
 
 // ---- Drawing ----
+const PLAYER_COLORS = { glow: '#0088cc', body: '#00e8ff', middle: '#00ccff', tail: '#7dffff', tip: '#00ffff' };
+const GUIDE_COLORS = { glow: '#000', body: '#ffd800', middle: '#ffb000', tail: '#fff3a0', tip: '#ffe94d' };
 const clampZoom = zoom => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
 function image(name) {
@@ -178,7 +208,39 @@ function paint() {
     if (picture) pen.drawImage(picture, x0, y0, x1 - x0, y1 - y0);
   }
   if (target) paintTarget(pen, ...toScreen(target.x, target.y));
-  paintPlayer(pen, ...toScreen(player.x, player.y));
+  if (guide) paintGuide(pen, ...toScreen(guide.x, guide.y), width / 2);
+  paintArrow(pen, ...toScreen(player.x, player.y), player.heading, lost, PLAYER_COLORS);
+}
+
+// The video's character. Outside the circle, chevrons at the edge point to them:
+// one if near, up to three if far.
+function paintGuide(pen, x, y, middle) {
+  const away = Math.hypot(x - middle, y - middle);
+  if (away < middle - 12) {
+    paintArrow(pen, x, y, guide.heading, guide.lost, GUIDE_COLORS);
+    if (guide.layer?.id !== layer?.id) paintOtherLayer(pen, x + 11, y + 11);
+    return;
+  }
+  const distance = Math.hypot(guide.x - player.x, guide.y - player.y);
+  const count = distance < 500 ? 1 : distance < 2000 ? 2 : 3;
+  pen.save();
+  pen.globalAlpha = guide.lost ? 0.5 : 1;
+  pen.translate(middle, middle);
+  pen.rotate(Math.atan2(y - middle, x - middle));
+  pen.lineCap = pen.lineJoin = 'round';
+  for (const [color, width] of [['#000', 7], [GUIDE_COLORS.body, 3.5]]) {
+    pen.strokeStyle = color;
+    pen.lineWidth = width;
+    pen.beginPath();
+    for (let i = 0; i < count; i++) {
+      const tip = middle - 8 - 7 * i;
+      pen.moveTo(tip - 6, -8);
+      pen.lineTo(tip, 0);
+      pen.lineTo(tip - 6, 8);
+    }
+    pen.stroke();
+  }
+  pen.restore();
 }
 
 function paintTarget(pen, x, y) {
@@ -214,7 +276,7 @@ function paintOtherLayer(pen, x, y) {
 }
 
 // The same arrow as on the game's minimap.
-function paintPlayer(pen, x, y) {
+function paintArrow(pen, x, y, heading, faded, colors) {
   const shape = (color, ...points) => {
     pen.beginPath();
     points.forEach(([px, py]) => pen.lineTo(px, py));
@@ -223,16 +285,16 @@ function paintPlayer(pen, x, y) {
     pen.fill();
   };
   pen.save();
-  pen.globalAlpha = lost ? 0.5 : 1;
+  pen.globalAlpha = faded ? 0.5 : 1;
   pen.translate(x, y);
-  pen.rotate(player.heading * Math.PI / 180);
-  pen.shadowColor = '#0088cc';
+  pen.rotate(heading * Math.PI / 180);
+  pen.shadowColor = colors.glow;
   pen.shadowBlur = 3;
-  shape('#00e8ff', [0, -12], [11, 9], [4, 7.5], [0, 3], [-4, 7.5], [-11, 9]);
+  shape(colors.body, [0, -12], [11, 9], [4, 7.5], [0, 3], [-4, 7.5], [-11, 9]);
   pen.shadowBlur = 0;
-  shape('#00ccff', [0, -4], [5.5, 6], [0, 2], [-5.5, 6]);
-  shape('#7dffff', [0, 2], [4.5, 7], [0, 11.5], [-4.5, 7]);
-  shape('#00ffff', [0, 2], [3.5, 6.5], [0, 10], [-3.5, 6.5]);
+  shape(colors.middle, [0, -4], [5.5, 6], [0, 2], [-5.5, 6]);
+  shape(colors.tail, [0, 2], [4.5, 7], [0, 11.5], [-4.5, 7]);
+  shape(colors.tip, [0, 2], [3.5, 6.5], [0, 10], [-3.5, 6.5]);
   pen.restore();
 }
 

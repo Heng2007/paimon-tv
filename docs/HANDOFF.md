@@ -97,6 +97,47 @@ Things that matter when changing it:
   page and the video decoder. After closing, the page's process shrinks slowly
   (330 MB to 180 MB within 30 s in the test).
 
+## Branch video-tracker
+
+Made from `video-player` at `a19417d` by a third agent. On this branch, commit and push
+to `video-tracker`. Not merged; the user decides.
+
+User story: the tutorial shows the game's minimap too, and the user wants a second
+arrow on our round map where the video's character is. It is yellow, as the user drew it
+in a screenshot; the player's own stays blue. `paimon/follow.py` does it:
+
+- **The picture** comes from the page: `VideoWindow.picture` draws the largest `<video>`
+  on a canvas and sends the top left 65% of its height as a JPEG (all of it only to look
+  for the big map). So it is as sharp as the video whatever the window's size, and
+  nothing is downloaded or saved. For a video file from another site the browser
+  refuses the canvas; then that part of the page is captured instead.
+- **The minimap** is found by its player arrow (color and shape), not at a fixed place:
+  many creators enlarge it, cut it off or paste letters on it. The arrow's size and the
+  circle's rim tell the scale. A normal minimap is always at the same place, so
+  its scale is known exactly. The scale that worked is remembered per video.
+- **The place** is found with `locate.py` and `bigmap.py`. Its `Locator` and `BigMap`
+  share the large images and keypoints with the player's own, but not the last place.
+  White icons and letters are left out of the comparison (fourth channel of the
+  minimap); on Sumeru videos that made the difference between never and nearly always.
+- **When to believe it**: at once if the match is very clear, otherwise only when a
+  second picture, a bit further on, agrees. Videos cut to other places all the time.
+- One zoom of the whole map per look, 2 s apart, and slower each round without
+  success (up to 32 s). It does nothing while the picture is the same (paused), or the
+  overlay is hidden or the round map closed. It runs without the overlay's lock.
+- It needs the player's own position, since the round map is drawn around that.
+- A third minimap zoom exists: 0.8 units per pixel, indoors in Snezhnaya and Nod-Krai.
+  Only the video uses it (`VIDEO_ZOOMS`). **Worth adding to `ZOOMS` for the player too**,
+  and so is leaving out the white icons; both need tests with the player's screenshots.
+- The user can turn it off with "On the map" on the video page (`follow` in
+  `settings.json`).
+
+Limits: only what is in the map data (no domains or separate maps; a new region only
+after the map updates); places that changed since an old video was made may never
+match; no arrow in the picture means no place; a minimap that turns with the
+character does not work; open sea and plain sand stay unsure; standing still on a weak
+match stays unsure until the character moves. In a compilation where the minimap's size
+changes, finding it again can take about 20 s.
+
 ## Where things stand
 
 The overlay has two views:
@@ -142,6 +183,7 @@ checklist, resin timer, character builds.
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
+| `paimon/follow.py` | Finds the video's character from the minimap in the video (branch video-tracker). |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's video page; `closed.html` is what the video window shows once closed. |
@@ -259,8 +301,36 @@ The video page: 64 checks (it fits the user's 492x312 glass, also with a message
 the map from it and coming back; 60 fast page changes) and two random runs of 1,157
 and 1,093 actions, all right.
 
+The video's character (branch video-tracker), in the app on the invisible desktop, with
+each place compared by eye with the map:
+
+- 20 real tutorials from YouTube and Bilibili (360p to 720p), 5 or 6 scenes each: no
+  wrong place seen. With the final matching, 8 of them: found in 40 of 48
+  scenes; the rest unsure (some had no usable minimap). Most are found within 2 to 8 s; it can lose them for a
+  moment later. The worst are sand, places that changed, and domains.
+- The user's screenshot with a video in it: right on the layer, after about 6 s; three
+  of four more strongly compressed copies stay unsure, as the picture stands still. The
+  one with the big map in the video: right.
+- 120 synthetic minimaps (360p to 720p, three zooms, normal and enlarged, icons, letters,
+  strong compression): 102 right, 2 right but on another layer, 16 unsure, 0 wrong. In
+  8 of the 104 the arrow pointed the wrong way, mostly small minimaps at 360p.
+- Page, both sources of the picture, pause, short and far jumps, hide, map closed, off, a
+  page without a video, change of video, close: all right.
+- Cost, share of one processor core, Python process only: about 2% with the map at 2 s,
+  4% at 0.5 s; paused under 1%. A whole-map search is 1 to 3 s on two threads.
+- Stress: 1,336 random clicks, hotkeys, jumps, video changes and closes in three
+  runs, one with following off as a comparison: no errors, no growth in handles, about
+  25 to 35 MB more memory for the second zoom's map, the lock never waited for longer
+  than 0.06 s. The video tests of `video-player` (64 checks and its stress test) and
+  the map tests pass as before. One of 6 runs of the map test on this branch reported
+  the glass with the map's size; it did not come back, nor in 7 runs without this
+  change. Likely older: `open_map` saves an empty rect if the glass is minimized just then.
+
 ## Not tested yet
 
+- The video's character in the real game, next to the player's own arrow, and what it
+  costs there.
+- Bilibili above 360p (needs a login), and videos with the minimap in another corner.
 - The video player in the real game: whether the game ever loses focus when the
   video opens or is clicked, and whether Alt plus a click works on the site's
   controls. Also on a second monitor and at display scaling other than 100%.

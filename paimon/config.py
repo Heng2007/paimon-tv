@@ -38,9 +38,10 @@ VIDEO_SIZE = (640, 400)  # the video window's first size, before the user change
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
 # taken. account: which one is in use. Names are numbers, since the overlay can't type.
 # video_url and video_rect: the last video link, and where its window was.
+# follow: show the video's character on the round map.
 DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi",
             "accounts": [{"name": "Account 1", "found": []}], "account": 0,
-            "video_url": None, "video_rect": None}
+            "video_url": None, "video_rect": None, "follow": True}
 MAX_ACCOUNTS = 10
 
 

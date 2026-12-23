@@ -4,6 +4,8 @@ It shows far more than the minimap, so it works where the minimap has too little
 to go on. Matching uses SIFT keypoints: small distinctive details that can be
 recognized at any zoom.
 """
+import threading
+
 import cv2
 import numpy as np
 
@@ -17,11 +19,13 @@ AROUND = 130  # pixels around the arrow used to tell which layer it is
 
 
 class BigMap:
-    def __init__(self, world, locator):
+    def __init__(self, world, locator, like=None):
+        """like: another BigMap, to share its keypoints."""
         self.world = world
         self.locator = locator
         self.sift = cv2.SIFT_create(contrastThreshold=0.01)
-        self.known = None  # version, matcher, positions in units
+        self.known = like.known if like else {}  # version -> (matcher, positions in units)
+        self.matching = like.matching if like else threading.Lock()  # they share the matcher
 
     def locate(self, screen, covered):
         """Like Locator.locate(), from a picture of the whole screen.
@@ -76,7 +80,9 @@ class BigMap:
         if details is None or len(points) < ENOUGH:
             return None
         matcher, positions = self.keypoints()
-        pairs = [pair[0] for pair in matcher.knnMatch(details, k=2)
+        with self.matching:
+            nearest = matcher.knnMatch(details, k=2)
+        pairs = [pair[0] for pair in nearest
                  if len(pair) == 2 and pair[0].distance < 0.75 * pair[1].distance]
         if len(pairs) < ENOUGH:
             return None
@@ -93,7 +99,7 @@ class BigMap:
     def keypoints(self):
         """Those of the surface and all layers, worked out once per map version."""
         info = self.world.info
-        if not self.known or self.known[0] != info["version"]:
+        if info["version"] not in self.known:
             path = self.world.path("keypoints.npz")
             try:
                 with np.load(path) as saved:
@@ -104,8 +110,9 @@ class BigMap:
             matcher = cv2.FlannBasedMatcher(dict(algorithm=1, trees=4), dict(checks=64))
             matcher.add([details.astype(np.float32)])
             matcher.train()
-            self.known = info["version"], matcher, positions
-        return self.known[1:]
+            self.known.clear()
+            self.known[info["version"]] = matcher, positions
+        return self.known[info["version"]]
 
     def compute_keypoints(self):
         units = UNITS_PER_PIXEL[LEVEL]

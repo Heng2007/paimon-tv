@@ -108,6 +108,36 @@ JS = {
              "muted: v.muted, width: v.clientWidth, height: v.clientHeight,"
              "full: !!document.querySelector('[data-paimon-fill]')};",
 }
+# The video's picture for follow.py: its top left corner, or all of it. It comes from
+# the page itself, so it is as sharp as the video whatever the window's size, and
+# nothing on top of the video is in it. A page only refuses that (canvas "tainted")
+# for a video file from another site; then "rect" says where to capture it instead.
+PICTURE = """
+  if (!v || !v.videoWidth) return {};
+  if (v.readyState < 2) return {same: true};  // still loading
+  const page = location.origin + location.pathname + location.search + ' ' + Math.round(v.duration);
+  const answer = {page, time: v.currentTime};
+  if (page === SEEN_PAGE && Math.abs(v.currentTime - SEEN_TIME) < 0.01) return {same: true};
+  const side = WHOLE ? 1 : CORNER;
+  const shrink = Math.min(1, HIGHEST / v.videoHeight);
+  const width = Math.min(v.videoWidth, WHOLE ? v.videoWidth : side * v.videoHeight), height = side * v.videoHeight;
+  answer.height = v.videoHeight * shrink;  // of the whole frame, in the picture's pixels
+  const c = window.__paimonCanvas ||= document.createElement('canvas');
+  c.width = width * shrink; c.height = height * shrink;
+  c.getContext('2d').drawImage(v, 0, 0, width, height, 0, 0, c.width, c.height);
+  try {
+    answer.image = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+  } catch (error) {
+    window.__paimonCanvas = null;
+    const r = v.getBoundingClientRect(), fit = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
+    answer.height = v.videoHeight * fit;
+    answer.rect = {x: r.x + scrollX + (r.width - v.videoWidth * fit) / 2,
+                   y: r.y + scrollY + (r.height - v.videoHeight * fit) / 2,
+                   width: width * fit, height: height * fit, scale: 1};
+  }
+  return answer;
+"""
+CORNER = 0.65  # of the video's height: enough for the largest minimaps seen
 # Added to every page the window opens: the bar with back, move and close. It
 # shows while the mouse is near the top. Only CSSOM styles and textContent, since
 # sites like YouTube block inline <style> and innerHTML.
@@ -308,6 +338,22 @@ class VideoWindow:
         answer = self.cdp("Runtime.evaluate", expression="(() => {" + JS_LIB + script + "\n})()",
                           userGesture=True, returnByValue=True)
         return (answer or {}).get("result", {}).get("value")
+
+    def picture(self, seen_page, seen_time, whole=False):
+        """The video's picture now, for follow.py: {"page", "time", "image" (JPEG in
+        base64), "height" (of the whole frame, in the image's pixels)}. {"same": True}
+        if it is the one already seen or not loaded yet, {} without a video, None if the
+        page is busy.
+        """
+        names = {"SEEN_PAGE": seen_page, "SEEN_TIME": seen_time, "WHOLE": whole,
+                 "CORNER": CORNER, "HIGHEST": 1080 if whole else 720}
+        script = re.sub("|".join(names), lambda name: json.dumps(names[name[0]]), PICTURE)
+        answer = self.run(script)
+        if answer and "rect" in answer:
+            shot = self.cdp("Page.captureScreenshot", format="jpeg", quality=92, clip=answer.pop("rect"))
+            if shot:
+                answer["image"] = shot["data"]
+        return answer
 
     # -- the frame: called by the catcher on its own thread, see mouse.py --
     # They must not take self.lock: whoever holds it may be waiting for the catcher.

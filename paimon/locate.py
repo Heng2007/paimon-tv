@@ -51,10 +51,15 @@ def minimap_mask(size):
 
 
 def compare(area, minimap, size):
-    """How well the minimap, shrunk to size, fits at each spot of area (-1 to 1)."""
+    """How well the minimap, shrunk to size, fits at each spot of area (-1 to 1).
+    It may have a fourth channel, 0 where it shows no map.
+    """
     area = area.astype(np.float32)
     small = cv2.resize(minimap, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
-    fit = cv2.matchTemplate(area, small, cv2.TM_CCOEFF_NORMED, mask=minimap_mask(size))
+    mask = minimap_mask(size)
+    if small.shape[2] == 4:
+        mask *= small[:, :, 3:] > 200
+    fit = cv2.matchTemplate(area, small[:, :, :3], cv2.TM_CCOEFF_NORMED, mask=mask)
     # Flat spots give meaningless scores.
     gray = area.mean(axis=2)
     box = dict(ddepth=-1, ksize=(size, size), anchor=(0, 0))
@@ -77,13 +82,13 @@ def peaks(fit, count, apart):
 
 
 class Locator:
-    def __init__(self, world):
+    def __init__(self, world, coarse=None):
+        """coarse: that of another Locator, to share its large images."""
         self.world = world
-        self.coarse = None  # version, image, left, top
+        self.coarse = {} if coarse is None else coarse  # see coarse_map() and coarse_layer_maps()
         self.last = None  # x, y
         self.zoom = ZOOMS[0]
         self.layer = SURFACE
-        self.coarse_layers = {}  # map level -> (version, [(layer, image, left, top)])
 
     def locate(self, screenshot, may_search_everywhere, thorough=False):
         """(x, y, heading in degrees clockwise from north, layer), or None if unsure.
@@ -114,10 +119,10 @@ class Locator:
         return next(filter(None, (method(minimap, zoom) for zoom in zooms)), None)
 
     @staticmethod
-    def cyan(image):
+    def cyan(image, least_saturation=170, least_value=190):
         """True where a pixel has the color of the player arrow."""
         hue, saturation, value = cv2.split(cv2.cvtColor(image, cv2.COLOR_BGR2HSV))
-        return (hue > 84) & (hue < 100) & (saturation > 170) & (value > 190)
+        return (hue > 84) & (hue < 100) & (saturation > least_saturation) & (value > least_value)
 
     def heading(self, middle):
         """Where the arrow in this 40x40 picture points, or None if there is none."""
@@ -146,14 +151,14 @@ class Locator:
                 for score, px, py in peaks(fit, count, 12)]
 
     @staticmethod
-    def clear_winner(matches):
+    def clear_winner(matches, good=GOOD, margin=MARGIN):
         matches = sorted(matches, reverse=True)
-        if not matches or matches[0][0] < GOOD:
+        if not matches or matches[0][0] < good:
             return None
         score, x, y, zoom, layer = matches[0]
         # The same place found twice, or on two layers, is not a rival.
         rivals = [m[0] for m in matches if abs(m[1] - x) + abs(m[2] - y) > 70 * zoom]
-        return (x, y, zoom, layer) if score - max(rivals, default=0) >= MARGIN else None
+        return (x, y, zoom, layer) if score - max(rivals, default=0) >= margin else None
 
     def search_nearby(self, minimap, zoom):
         if not self.last:
@@ -181,11 +186,14 @@ class Locator:
         return self.clear_winner(self.matches_everywhere(minimap, zoom))
 
     def search_around_zoom(self, minimap, zoom):
+        return self.clear_winner(self.matches_around_zoom(minimap, zoom))
+
+    def matches_around_zoom(self, minimap, zoom):
         matches = self.matches_everywhere(minimap, zoom)
         for _, x, y, _, layer in sorted(matches, reverse=True)[:8]:
             for factor in FINE_TUNE:
                 matches += self.matches_near(minimap, zoom * factor, layer, x, y, 24, 1)
-        return self.clear_winner(matches)
+        return matches
 
     def matches_everywhere(self, minimap, zoom):
         ox, oy = self.world.info["origin"]
@@ -221,11 +229,11 @@ class Locator:
         where its top left corner is on the full map, in pixels of the same level.
         """
         version = self.world.info["version"]
-        if not self.coarse or self.coarse[0] != version:
+        if self.coarse.get("surface", [None])[0] != version:
             image, left, top = self.surface()
             small = cv2.resize(image, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
-            self.coarse = version, small, left // 2, top // 2
-        return self.coarse[1:]
+            self.coarse["surface"] = version, small, left // 2, top // 2
+        return self.coarse["surface"][1:]
 
     def surface(self):
         """The same at map level 2. Large, so it is not kept."""
@@ -240,7 +248,7 @@ class Locator:
     def coarse_layer_maps(self, level):
         """Every layer as (layer, image, left, top), in pixels of that level."""
         version = self.world.info["version"]
-        if self.coarse_layers.get(level, [None])[0] != version:
+        if self.coarse.get(level, [None])[0] != version:
             units = UNITS_PER_PIXEL[level]
             ox, oy = self.world.info["origin"]
             # Room for the player to stand at the very edge of the layer.
@@ -251,5 +259,5 @@ class Locator:
                 left, top = round((x0 + ox) / units) - room, round((y0 + oy) / units) - room
                 width, height = round((x1 - x0) / units) + 2 * room, round((y1 - y0) / units) + 2 * room
                 maps.append((number, self.world.layer_image(number, level, left, top, width, height), left, top))
-            self.coarse_layers[level] = version, maps
-        return self.coarse_layers[level][1]
+            self.coarse[level] = version, maps
+        return self.coarse[level][1]
