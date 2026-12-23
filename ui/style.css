@@ -15,7 +15,7 @@
 }
 
 :root {
-  --darkness: 90%; /* set by the app, Alt+- and Alt+= */
+  --darkness: 30%; /* set by the app, Alt+- and Alt+= */
   --cream: #ece5d8;
   --slate: #3b4255; /* text on cream */
   --gold: #d3bc8e;
@@ -32,29 +32,20 @@ body {
   height: 100vh;
   margin: 0;
   overflow: hidden;
-  border-radius: 6px;
   user-select: none;
   color: var(--cream);
   font: 700 1rem/1.25 var(--text-font);
   text-rendering: geometricPrecision; /* else letters are spaced in whole pixels, too wide */
 }
 
-.maximized body {
-  border-radius: 0;
-}
-
-/* The game blurs what is behind its menus. A window can't do that to another one
-   (see docs/HANDOFF.md), so this paints soft colours like such a blur. */
+/* A tint over the blurred game. The blur is a window under this one, see paimon/blur.py.
+   It has square corners, so the glass has too. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(60% 45% at 78% 100%, rgb(112 116 96 / 60%), transparent),
-    radial-gradient(55% 50% at 10% 70%, rgb(58 96 108 / 65%), transparent),
-    radial-gradient(45% 50% at 95% 15%, rgb(92 88 92 / 55%), transparent),
-    linear-gradient(#2d3350, #38455a 45%, #46505a);
+  background: #252a40;
   opacity: var(--darkness);
 }
 

@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 10:45 - See-through, blurred glass like the game's (branch `genshin-ui`)
+- The game now shows through the glass, blurred, as behind its own menus. The round map is unchanged.
+- Darkness starts at 30% for everyone once, as the old values belonged to the nearly solid glass. The slider and Alt+- / Alt+= work as before.
+- The glass has square corners.
+
 ### 00:35 - The game's own lettering, no white edge (branch `genshin-ui`)
 - The glass uses the game's own font, in English and Chinese, read from the game installed on the PC. It is not copied into this project. Without the game, the earlier free font shows.
 - Text sizes and letter spacing now match the game's Settings.

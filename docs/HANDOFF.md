@@ -70,11 +70,16 @@ Not merged; the user decides when. Commit work for it on `genshin-ui` only.
 - **Sizes** are in `rem`, and the root's font size grows with the window (12.5 to 27 px), so
   full screen has the game's own proportions. A window up to 420 px wide gets its categories on
   top. The map view is in px, since its size is fixed; its buttons are where they were.
-- **Background**: `body::before` paints soft colours, and its opacity is the darkness
-  setting. It stands in for the game's blur. A real blur was looked into, not tried: Windows' own
-  backdrop (`DWMWA_SYSTEMBACKDROP_TYPE`) turns to a plain colour in a window that is not
-  active, and ours never is; the older `SetWindowCompositionAttribute` is undocumented,
-  would also blur behind the round map, and could upset `make_glass` and click-through.
+- **Background**: really blurred. `blur.py` keeps an empty window right under the glass, for which
+  Windows blurs what is behind (`SetWindowCompositionAttribute`, undocumented but widely used;
+  the documented backdrops turn plain in a window that is not active). `overlay.refresh()` moves
+  it with the glass and hides it for the round map, also before the minimap is captured. It
+  has square corners, so the glass has too. `body::before` only paints a tint, whose opacity is
+  the darkness setting (30% at first). The setting is saved as `tint`: the old `darkness`
+  belonged to the unblurred glass and is dropped. Blur shows only on the real screen, not
+  on an invisible desktop. Not tried: Windows 10, or with "Transparency effects" turned off.
+- **Known, older than the blur**: bringing the glass back with the hide key after *minimizing* it
+  makes it the active window. Hiding and showing does not.
 - **Font**: the game's own, for both languages. It belongs to HoYoverse, so it is never copied
   or committed: `gamefont.py` finds it in the installed game (from the launcher's registry
   entry; the one for the China launcher is a guess, not tried), and `main.py` serves it as
@@ -193,7 +198,7 @@ The overlay has two views:
 - **Glass menu**: dark glass with window buttons, one row for each kind of thing to
   find, and the account in use in the corner, like the game's UID. A gear opens Settings
   with the accounts, the language, how often the round map refreshes (0.5, 1, 2 or 5 s; the user chose
-  these) and the darkness. The user tried clear glass and chose dark, and wants pages uncrowded.
+  these) and the darkness. The user first chose dark over clear glass, then asked for the game's see-through blur; they want pages uncrowded.
 - **Round map**: opened by one of those buttons. The glass disappears and a circle under the
   game's minimap shows only the player and the nearest oculus, chest or
   other thing chosen, as the user asked. It finds the player when opened or refreshed, then again as
@@ -209,7 +214,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | Alt+` | Open the map / back to the glass |
 | Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
-| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
+| Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 30%). Does nothing on the map |
 | Alt+Down | Video: play / pause |
 | Alt+Left / Alt+Right | Video: 5 s back / forward (held: repeats) |
 | Alt+[ / Alt+] | Video: quieter / louder, 10% steps (YouTube through its own player) |
@@ -231,6 +236,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
+| `paimon/blur.py` | The blurred window under the glass. |
 | `paimon/gamefont.py` | Finds the game's font in the installed game. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |

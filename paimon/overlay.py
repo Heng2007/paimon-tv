@@ -1,4 +1,4 @@
-"""The overlay window: always on top, lockable, hideable, dark glass.
+"""The overlay window: always on top, lockable, hideable, blurred glass.
 
 It shows one of two views: the glass menu, or the round map. A video opened from
 the glass plays in its own window, see video.py. It never becomes
@@ -16,6 +16,7 @@ import time
 import webview
 
 from . import config, hotkeys, strings, win32
+from .blur import Blur
 from .guide import Guide
 from .mouse import MouseCatcher
 from .video import VideoWindow, check_link
@@ -42,6 +43,7 @@ class Overlay:
         self.restore_rect = None  # where to go back to; set only while maximized
         self.menu_rect = None  # where the glass goes back to; set only while the map is open
         self.mouse = None
+        self.blur = None
         self.guide = Guide(self.settings)
         # Hotkey action -> what it does. The keys are in config.KEYS.
         self.actions = {
@@ -79,6 +81,7 @@ class Overlay:
         if self.settings["rect"]:
             win32.set_rect(self.hwnd, self.settings["rect"])
         win32.make_untouchable(self.hwnd)
+        self.blur = Blur()
         self.mouse = MouseCatcher(self.window.native.browser.webview, win32.get_scale(self.hwnd))
         self.refresh()
         hotkeys.listen(config.KEYS, config.REPEATABLE, self.on_hotkey, self.settings["language"])
@@ -111,13 +114,15 @@ class Overlay:
 
     @one_at_a_time
     def refresh(self):
-        """Put the overlay on top, and the mouse catcher exactly over it."""
+        """Put the overlay on top, the mouse catcher exactly over it, the blur under it."""
         if self.hidden:
             self.mouse.place(None, False)
+            self.blur.place(None)
             self.video.refresh()
             return
         win32.raise_to_top(self.hwnd)
         rect = win32.get_rect(self.hwnd)  # None while minimized
+        self.blur.place(None if self.menu_rect else rect, self.hwnd)
         if self.locked and not self.menu_rect:
             rect = None
         self.mouse.place(rect, is_round=bool(self.menu_rect))
@@ -130,7 +135,7 @@ class Overlay:
             document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
             showLanguage({json.dumps(self.settings["language"])});
             showRefresh({self.settings["refresh"]}, {list(config.REFRESH_CHOICES)});
-            showDarkness({self.settings["darkness"]}, {list(config.DARKNESS_CHOICES)});
+            showDarkness({self.settings["tint"]}, {list(config.DARKNESS_CHOICES)});
             showAccount({json.dumps(self.account_summary())});
             showVideo({json.dumps(self.video_summary())});""")
 
@@ -216,6 +221,7 @@ class Overlay:
         scale = (bottom - top) / 1080
         x, y, size = (round(n * scale) for n in config.MAP_CIRCLE)
         self.menu_rect = win32.get_rect(self.hwnd)
+        self.blur.place(None)
         win32.set_rect(self.hwnd, [left + x - size // 2, top + y - size // 2,
                                    left + x - size // 2 + size, top + y - size // 2 + size])
         time.sleep(0.05)  # let the glass leave the screen before the minimap is captured
@@ -262,7 +268,7 @@ class Overlay:
     @one_at_a_time
     def set_darkness(self, percent):
         if percent in config.DARKNESS_CHOICES:
-            self.settings["darkness"] = percent
+            self.settings["tint"] = percent
             config.save_settings(self.settings)
             self.update_page()
 
@@ -388,5 +394,5 @@ class Overlay:
 
     @one_at_a_time
     def change_darkness(self, step):
-        self.settings["darkness"] = min(100, max(0, self.settings["darkness"] + step))
+        self.settings["tint"] = min(100, max(0, self.settings["tint"] + step))
         self.update_page()
