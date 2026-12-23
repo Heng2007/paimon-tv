@@ -26,6 +26,7 @@ arrow and the nearest thing you are looking for:
 | **Specialties** | The local specialty you pick, by region, such as Cor Lapis or Qingxin |
 
 - For ores and specialties it points to the nearest one. Zoom out to see every spot.
+- All Teleport Waypoints, Statues of The Seven and Domains are on it too, so you always see where you can teleport.
 - Underground and underwater areas are shown layer by layer, like in the game.
 - Once you have taken something, press **Got it** and the map moves on to the next one. Undo takes that back.
 
@@ -36,6 +37,13 @@ The video plays in its own window above the game, with hotkeys for one hand.
 
 If the video shows the game's mini-map, Paimon TV also finds **where the character in the video
 is** and shows it on the round map as a yellow arrow.
+
+### Where to teleport
+
+With the round map open, open the game's own map (<kbd>M</kbd>). A ring marks the waypoint closest to the
+character in the video, or without a video the one closest to what you are looking for. Arrows at the edge show
+which way to drag the map if it is further away. You click it and teleport yourself: Paimon TV only shows where.
+You can turn this off in **Settings > Display > Show waypoints**.
 
 ### Accounts and data
 
