@@ -34,7 +34,8 @@ MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
-REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
+REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the stops of the slider in Settings
+DARKNESS_CHOICES = tuple(range(0, 101, 10))  # %; Alt+- and Alt+= take the same steps
 VIDEO_SIZE = (640, 400)  # the video window's first size, before the user changes it
 # darkness: of the glass in %. showing: what the round map points to, see markers.py.
 # only: kind -> the one label picked, such as {"specialties": 40} for Cor Lapis.

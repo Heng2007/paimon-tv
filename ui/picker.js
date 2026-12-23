@@ -1,4 +1,4 @@
-// Picking one specialty or ore: a page of the glass with a button for each, by region.
+// Picking one specialty or ore: a page of the glass with a row for each, by region.
 // Everything is a click, since the overlay can't take typing.
 const pickerTitle = document.getElementById('picker-title');
 const pickerMessage = document.getElementById('picker-message');
@@ -18,7 +18,7 @@ function sayInPicker(key, ...values) {
 async function openPicker(kind) {
   picking = kind;
   offered = null;
-  root.classList.add('show-picker');
+  openPage('picker');
   sayInPicker('loading');
   showPicks();
   let result;
@@ -41,11 +41,6 @@ async function openPicker(kind) {
   showPicks();
 }
 
-function closePicker() {
-  picking = null;
-  root.classList.remove('show-picker');
-}
-
 function pick(label) {
   if (!offered) return;
   offered.only = label;
@@ -55,7 +50,7 @@ function pick(label) {
 
 function showPicks() {
   if (!picking) return;
-  pickerTitle.textContent = t(picking);
+  pickerTitle.textContent = t('pickOne');
   regionTabs.replaceChildren();
   picks.replaceChildren();
   if (!offered) return;
@@ -68,11 +63,13 @@ function showPicks() {
   }
   for (const label of offered.labels) {
     if (offered.regions.length && label.region !== region) continue;
-    const button = document.createElement('button');
+    const button = document.createElement('button'), name = document.createElement('span');
+    button.className = 'row';
+    name.textContent = label.names[language];
     const icon = new Image();
     icon.alt = '';
     iconAddress(label.id).then(address => { icon.src = address; });
-    button.append(icon, label.names[language]);
+    button.append(icon, name);
     button.dataset.label = label.id;
     button.setAttribute('aria-pressed', label.id === offered.only);
     button.onclick = () => pick(label.id);
@@ -86,5 +83,3 @@ function iconAddress(label) {
 }
 
 languageListeners.push(() => { sayInPicker(...pickerSaying); showPicks(); });
-document.getElementById('close-picker').onclick = closePicker;
-document.getElementById('open-settings').addEventListener('click', () => { picking = null; });

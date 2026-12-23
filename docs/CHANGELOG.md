@@ -3,6 +3,17 @@
 Every change to Paimon TV, newest first. Times are local (UTC-5).
 Add an entry in the same commit as the change it describes.
 
+## 2026-12-23
+
+### 00:10 - The look of the game's Settings (branch `genshin-ui`)
+- Every page of the glass now looks like Genshin's own Settings: dark bar with a gold title, categories with small diamonds at the left, cream rows at the right, round buttons, and a white outline under the mouse.
+- Map refresh is a slider: drag the diamond or click the line, and it stops at 0.5, 1, 2 or 5 s. The darkness of the glass is a slider too, and follows Alt+- and Alt+=.
+- The account moved into Settings. The first page only shows which one is in use, in the corner where the game has the UID.
+- Specialties have their regions at the left, like categories.
+- Everything grows with the window, also to full screen. A narrow glass gets its categories on top.
+- The round map's buttons are round and cream; they do the same as before, in the same places.
+- Fixed: after the game took a button release, the next click or drag on the glass did nothing.
+
 ## 2026-12-22
 
 ### 23:33 - Video player joined, in Chinese too (branch `second-language`)

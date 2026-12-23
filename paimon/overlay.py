@@ -65,7 +65,7 @@ class Overlay:
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
             self.open_map, self.close_map, self.set_cursor,
             self.prepare_map, self.map_file, self.locate, self.mark_found,
-            self.set_refresh, self.show_on_map, self.view, self.choices, self.places,
+            self.set_refresh, self.set_darkness, self.show_on_map, self.view, self.choices, self.places,
             self.switch_account, self.add_account, self.remove_account, self.set_language,
             self.paste_video, self.play_last_video, self.close_video)
         self.window.events.shown += self.on_shown
@@ -126,11 +126,11 @@ class Overlay:
     def update_page(self):
         """Tell the page the settings, and whether it is locked or maximized."""
         self.window.evaluate_js(f"""
-            document.documentElement.style.setProperty('--darkness', '{self.settings["darkness"]}%');
             document.documentElement.classList.toggle('locked', {str(self.locked).lower()});
             document.documentElement.classList.toggle('maximized', {str(bool(self.restore_rect)).lower()});
             showLanguage({json.dumps(self.settings["language"])});
-            showRefresh({self.settings["refresh"]});
+            showRefresh({self.settings["refresh"]}, {list(config.REFRESH_CHOICES)});
+            showDarkness({self.settings["darkness"]}, {list(config.DARKNESS_CHOICES)});
             showAccount({json.dumps(self.account_summary())});
             showVideo({json.dumps(self.video_summary())});""")
 
@@ -256,6 +256,13 @@ class Overlay:
     def set_refresh(self, seconds):
         if seconds in config.REFRESH_CHOICES:
             self.settings["refresh"] = seconds
+            config.save_settings(self.settings)
+            self.update_page()
+
+    @one_at_a_time
+    def set_darkness(self, percent):
+        if percent in config.DARKNESS_CHOICES:
+            self.settings["darkness"] = percent
             config.save_settings(self.settings)
             self.update_page()
 

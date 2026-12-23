@@ -40,6 +40,7 @@ languageListeners.push(() => { say(...saying); showTargetName(); });
 
 // size: diameter in real screen pixels.
 function showMap(size) {
+  endSlide();
   root.style.setProperty('--circle', size / devicePixelRatio + 'px');
   root.classList.add('show-map');
   refresh();
@@ -99,26 +100,19 @@ async function refreshQuietly() {
   }
 }
 
-// ---- How often, chosen on the glass ----
-const choices = [...document.querySelectorAll('#refresh-setting button')];
+// ---- How often, chosen in Settings ----
+const refreshSlider = makeSlider(document.getElementById('refresh-setting'), {
+  words: seconds => t('seconds', seconds),
+  save: seconds => pywebview.api.set_refresh(seconds),
+});
 let refreshEvery = 0, timer = null; // seconds
 
-function showRefresh(seconds) {
+function showRefresh(seconds, choices) {
+  refreshSlider.set(seconds, choices);
   if (seconds === refreshEvery) return;
   refreshEvery = seconds;
   clearInterval(timer);
   timer = setInterval(refreshQuietly, seconds * 1000);
-  for (const choice of choices) {
-    choice.setAttribute('aria-pressed', Number(choice.dataset.seconds) === seconds);
-  }
-}
-
-languageListeners.push(() => {
-  for (const choice of choices) choice.textContent = t('seconds', choice.dataset.seconds);
-});
-
-for (const choice of choices) {
-  choice.onclick = () => pywebview.api.set_refresh(Number(choice.dataset.seconds));
 }
 
 function show(result) {

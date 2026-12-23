@@ -100,9 +100,8 @@ class MouseCatcher:
         elif message == win32.WM_LBUTTONUP:
             self.position = x, y
             self.release()
-            win32.user32.ReleaseCapture()
-        elif message == win32.WM_CAPTURECHANGED:
-            self.release()
+        elif message == win32.WM_CAPTURECHANGED or message == win32.WM_SHOWWINDOW and not wparam:
+            self.release()  # the second: locked or hidden during a drag
         elif message == win32.WM_MOUSEWHEEL:
             left, top = win32.get_rect(hwnd)[:2]  # the wheel reports screen positions
             self.send("mouseWheel", x - left, y - top, deltaX=0,
@@ -143,6 +142,8 @@ class MouseCatcher:
         """End a press or drag, if there is one."""
         if self.pressed:
             self.pressed = False
+            # Kept after a lost release, it would end the next press at once.
+            win32.user32.ReleaseCapture()
             self.send("mouseReleased", *self.position, clickCount=1)
 
     def send(self, kind, x, y, **extra):

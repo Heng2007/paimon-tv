@@ -24,8 +24,6 @@ function openVideo(how) {
   how();
 }
 
-document.getElementById('open-video').onclick = () => root.classList.add('show-video');
-document.getElementById('close-video-page').onclick = () => root.classList.remove('show-video');
 pasteVideo.onclick = () => openVideo(() => pywebview.api.paste_video());
 lastVideo.onclick = () => openVideo(() => pywebview.api.play_last_video());
 closeVideo.onclick = () => pywebview.api.close_video();
