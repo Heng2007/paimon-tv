@@ -27,14 +27,15 @@ Last updated: 2026-12-22.
 A neat, organized Windows overlay on top of Genshin Impact that shows useful
 information, not just a video player. The video features were removed on purpose
 at the user's request, so do not bring them back unless asked. The old code is in
-commit `d3b694d`. On 2026-12-22 the user asked for a video player again, on its own
-branch: see "Branch video-player" below.
+commit `d3b694d`. On 2026-12-22 the user asked for a video player again, and it
+is now part of `main`: see "Video player" below.
 
-## Branch video-player
+## Video player
 
 Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
-On this branch, commit and push to `video-player`, not `main` (rule 2 is for `main`).
-Not merged yet; the user decides.
+Merged into `main` on 2026-12-22 at the user's request. Other branches, not merged:
+`second-language` (English and Chinese, settings page, picking one specialty or ore) and
+`video-tracker` (the video's character on the round map). On those, push to that branch.
 
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
@@ -162,7 +163,7 @@ checklist, resin timer, character builds.
 | Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
-| Alt+Down | Video: play / pause (branch video-player) |
+| Alt+Down | Video: play / pause |
 | Alt+Left / Alt+Right | Video: 5 s back / forward (held: repeats) |
 | Alt+[ / Alt+] | Video: quieter / louder, 10% steps (YouTube through its own player) |
 | Alt+' | Video: the player fills the video window / back to the page |
@@ -255,6 +256,9 @@ checklist, resin timer, character builds.
   (`win32.get_clipboard_text`, read only).
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
+- A window minimized at the map's size comes back at that size, whatever `set_rect` was
+  told meanwhile. So `minimize` and `close` do nothing while `menu_rect` is set (a click
+  can arrive just after the map opened), and `close_map` restores the window first.
 - Hotkeys, page calls and the timer run on different threads, none of them the UI
   thread. Anything in `overlay.py` that changes the window or its state needs
   `@one_at_a_time`; without it, opening the map twice at once lost the glass's size.
@@ -282,7 +286,7 @@ line up with the map image.
 Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
 correct; 466 refreshes in a row were all right with no growth in memory or handles.
 
-Video (branch video-player), on the invisible desktop, with the clipboard faked
+Video, on the invisible desktop, with the clipboard faked
 (and the clipboard reader tested on its own in a private window station): 54 checks
 on a local page and YouTube ("Me at the zoo"), all right: bad links refused, every
 hotkey, clicks on the page and on YouTube's own play button, the bar (back, move,
@@ -324,7 +328,8 @@ each place compared by eye with the map:
   than 0.06 s. The video tests of `video-player` (64 checks and its stress test) and
   the map tests pass as before. One of 6 runs of the map test on this branch reported
   the glass with the map's size; it did not come back, nor in 7 runs without this
-  change. Likely older: `open_map` saves an empty rect if the glass is minimized just then.
+  change. Found and fixed
+  on `main` since: a click on minimize just as the map opened (see `menu_rect` above).
 
 ## Not tested yet
 

@@ -157,11 +157,12 @@ class Overlay:
         """edges: which sides to resize, e.g. "top left"; empty moves the window."""
         if self.menu_rect:
             return
-        self.drag_start = edges.split(), win32.get_cursor(), win32.get_rect(self.hwnd)
+        rect = win32.get_rect(self.hwnd)  # None if it was minimized just now
+        self.drag_start = (edges.split(), win32.get_cursor(), rect) if rect else None
 
     @one_at_a_time
     def drag(self):
-        if not self.drag_start:  # the map was opened during the drag
+        if not self.drag_start:  # the map was opened during the drag, or it never started
             return
         edges, (x0, y0), (left, top, right, bottom) = self.drag_start
         x, y = win32.get_cursor()
@@ -182,6 +183,11 @@ class Overlay:
 
     @one_at_a_time
     def minimize(self):
+        # Only the glass has this button. For a moment after the window turns round,
+        # the page still shows the glass, and a click there could find it. Minimized
+        # then, the glass came back the size of the map.
+        if self.menu_rect:
+            return
         win32.minimize(self.hwnd)
         self.refresh()
 
@@ -227,6 +233,8 @@ class Overlay:
             return
         self.locked = False
         self.video.set_locked(False)
+        if win32.is_minimized(self.hwnd):  # it would come back the size of the map
+            win32.show(self.hwnd, True)
         win32.set_rect(self.hwnd, rect)
         self.window.evaluate_js("showMenu()")
         self.refresh()
@@ -345,7 +353,8 @@ class Overlay:
         self.video.do(action)
 
     def close(self):
-        self.window.destroy()
+        if not self.menu_rect:  # see minimize()
+            self.window.destroy()
 
     # -- hotkey actions --
     @one_at_a_time
