@@ -12,6 +12,10 @@ from paimon.overlay import Overlay
 # another port gets rid of whatever the browser kept.
 PORT = 42173
 bottle.static_file = functools.partial(bottle.static_file, headers={"Cache-Control": "no-store"})
+# A link that opens a new window (target=_blank) in the video window stays in that
+# window. By default it would open the web browser, which would take the focus
+# from the game.
+webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = False
 
 
 def main():

@@ -81,7 +81,8 @@ body {
 }
 
 #account-setting,
-#refresh-setting {
+#refresh-setting,
+#video-setting {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -90,12 +91,14 @@ body {
 }
 
 #account-setting span,
-#refresh-setting span {
+#refresh-setting span,
+#video-setting span {
   margin-right: 6px;
 }
 
 #menu #account-setting button,
-#menu #refresh-setting button {
+#menu #refresh-setting button,
+#menu #video-setting button {
   padding: 6px 12px;
 }
 
@@ -106,6 +109,75 @@ body {
 #menu #account-setting #account-name {
   min-width: 150px;
   margin: 0;
+  text-align: center;
+}
+
+#video-message {
+  color: #e3c27a;
+}
+
+#menu button.icon,
+#open-video .icon {
+  font-family: var(--icons);
+}
+
+#menu #open-video {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* ---- The video page of the glass, in place of the first page ---- */
+#video-page,
+.show-video #home {
+  display: none;
+}
+
+.show-video #video-page {
+  display: block;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+#menu .page-head button {
+  padding: 6px 12px;
+}
+
+#video-keys {
+  display: grid;
+  grid-template-columns: max-content auto;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 16px;
+}
+
+#video-keys div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Drawn like a key on the keyboard. */
+kbd {
+  box-sizing: border-box;
+  min-width: 24px;
+  padding: 1px 6px 2px;
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  background: rgb(255 255 255 / 12%);
+  font: 600 12px/16px "Segoe UI", sans-serif;
   text-align: center;
 }
 

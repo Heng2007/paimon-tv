@@ -3,6 +3,9 @@
 Clicking a web page makes its window active, and the game minimizes itself when
 it stops being the active window. So the overlay lets all clicks through, and
 this window, which never becomes active, catches them and passes them to the page.
+
+A window with no page of its own to move it (the video window) can give a frame:
+the catcher then asks it which spots it handles itself, such as the edges.
 """
 import ctypes
 import json
@@ -12,13 +15,25 @@ from ctypes import wintypes
 from . import win32
 
 CURSORS = {"": 32512, "nwse-resize": 32642, "nesw-resize": 32643,
-           "ew-resize": 32644, "ns-resize": 32645}
+           "ew-resize": 32644, "ns-resize": 32645, "move": 32646, "pointer": 32649}
+# A frame's spots (see frame.spot) -> cursor
+SPOT_CURSORS = {"top": "ns-resize", "bottom": "ns-resize", "left": "ew-resize", "right": "ew-resize",
+                "top left": "nwse-resize", "bottom right": "nwse-resize",
+                "top right": "nesw-resize", "bottom left": "nesw-resize",
+                "move": "move", "close": "pointer"}
 
 
 class MouseCatcher:
-    def __init__(self, webview2, dpi_scale):
+    def __init__(self, webview2, dpi_scale, class_name="PaimonTVMouse", frame=None):
+        """frame, if given, has spot(x, y) -> a SPOT_CURSORS name or None (for the
+        page), grab(spot), drag(spot) and let_go(spot). It is called on this
+        catcher's own thread, so it must not wait for anything that waits for us.
+        """
         self.webview2 = webview2  # the WinForms WebView2 control
         self.dpi_scale = dpi_scale
+        self.class_name = class_name
+        self.frame = frame
+        self.grabbed = None  # the frame's spot being dragged
         self.cursor = CURSORS[""]
         self.shape = None
         self.pressed = self.inside = False
@@ -32,7 +47,7 @@ class MouseCatcher:
 
     def run(self, ready):
         # A window gets its messages on the thread that created it.
-        self.hwnd = win32.create_catcher_window(self.proc)
+        self.hwnd = win32.create_catcher_window(self.proc, self.class_name)
         ready.set()
         win32.message_loop()
 
@@ -59,6 +74,8 @@ class MouseCatcher:
         if message == win32.WM_SETCURSOR:
             win32.set_cursor(self.cursor)
             return 1
+        if self.frame and self.on_frame(hwnd, message, wparam, x, y):
+            return 0
         if message == win32.WM_MOUSEMOVE:
             if self.pressed and not wparam & win32.MK_LBUTTON:
                 self.release()  # it was let go while the game had the mouse
@@ -93,6 +110,34 @@ class MouseCatcher:
         else:
             return win32.user32.DefWindowProcW(hwnd, message, wparam, lparam)
         return 0
+
+    def on_frame(self, hwnd, message, wparam, x, y):
+        """True if the frame handled it, so the page must not get it."""
+        if message == win32.WM_MOUSEMOVE:
+            if self.grabbed and not wparam & win32.MK_LBUTTON:
+                self.let_go()  # let go while the game had the mouse
+            if self.grabbed:
+                self.frame.drag(self.grabbed)
+                return True
+            spot = self.frame.spot(x, y)
+            self.cursor = CURSORS[SPOT_CURSORS.get(spot, "")]
+            return False  # the page still sees the mouse pass, e.g. to show its bar
+        if message in (win32.WM_LBUTTONDOWN, win32.WM_LBUTTONDBLCLK):
+            spot = self.frame.spot(x, y)
+            if spot:
+                self.grabbed = spot
+                win32.user32.SetCapture(hwnd)  # keep dragging outside the window
+                self.frame.grab(spot)
+            return bool(spot)
+        if message in (win32.WM_LBUTTONUP, win32.WM_CAPTURECHANGED) and self.grabbed:
+            self.let_go()
+            return True
+        return False
+
+    def let_go(self):
+        spot, self.grabbed = self.grabbed, None
+        win32.user32.ReleaseCapture()  # its WM_CAPTURECHANGED finds nothing grabbed
+        self.frame.let_go(spot)
 
     def release(self):
         """End a press or drag, if there is one."""

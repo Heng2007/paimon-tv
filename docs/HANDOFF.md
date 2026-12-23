@@ -27,7 +27,76 @@ Last updated: 2026-12-22.
 A neat, organized Windows overlay on top of Genshin Impact that shows useful
 information, not just a video player. The video features were removed on purpose
 at the user's request, so do not bring them back unless asked. The old code is in
-commit `d3b694d`.
+commit `d3b694d`. On 2026-12-22 the user asked for a video player again, and it
+is now part of `main`: see "Video player" below.
+
+## Video player
+
+Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
+Merged into `main` on 2026-12-22 at the user's request. Other branches, not merged:
+`second-language` (English and Chinese, settings page, picking one specialty or ore) and
+`video-tracker` (the video's character on the round map). On those, push to that branch.
+
+User story: watch a tutorial and play the game on the same screen, without a second
+screen for the video. What it adds:
+
+- A Video button on the glass opens the glass's video page (`#video-page`, class
+  `show-video` on the root), since the user found the first page too crowded. It shows
+  the hotkeys as drawn keys (`<kbd>`); the user prefers symbols to text there. If you
+  change a video key in `config.py`, change it in `ui/index.html` too. The
+  `second-language` branch has the same `#home` and `.page-head` for its own pages.
+- On that page: **Paste & play** opens the link on the clipboard (copy it
+  in any browser first), **Play last** opens the last one again, **Close video**.
+  The overlay can't take typing, so the clipboard is the way in. Only http(s)
+  links are opened; `youtube.com/...` without `https://` is accepted too. Anything
+  else gets a message under the buttons.
+- The video plays in a second always-on-top window (`paimon/video.py`), YouTube,
+  Bilibili or any page with a `<video>`. It never becomes active, like the glass: it
+  lets clicks through, and its own mouse catcher (a second `MouseCatcher`) hands
+  them to the page, so the site's own controls work (play, seek bar, speed,
+  quality, captions). Hold Alt in the game for a cursor, as for the map.
+- With the mouse near the top of the video, a small bar shows: back (the page's
+  history), move (drag), close. Drag an edge to resize. The catcher does move, close
+  and the edges itself (`frame` in `mouse.py`); the page never gets those clicks.
+- Hotkeys for one hand (table below) work on the largest `<video>` on the page,
+  also while the map is open. Alt+\ hides the video too and pauses it; showing it
+  again plays it if it was playing. Locking (Alt+Up) also makes the video
+  click-through.
+- `settings.json` remembers `video_url` and `video_rect`.
+
+Things that matter when changing it:
+
+- The video window is made at start, hidden, together with the glass. Making a
+  window shows and activates it for a moment, which during the game would minimize
+  it. Later it is only shown with `win32.show` (no activation). Made on demand, it
+  did become the active window of its thread in the test; made at start, never.
+- pywebview activates a window on every page load if it is `transparent`
+  (`on_navigation_start`), so the video window must stay non-transparent. It is made
+  with `focus=False` (WS_EX_NOACTIVATE from the start).
+- Real full screen (the site's own button, `requestFullscreen`) is refused with
+  "not granted", because the window is never active. So Alt+' stretches the player
+  over the page instead (`JS["fill"]`), or clicks Bilibili's own "web full screen"
+  button. The site's full-screen button does nothing; use Alt+' or make the window
+  bigger.
+- `main.py` sets `OPEN_EXTERNAL_LINKS_IN_BROWSER` to False: a link that opens a new
+  window stays in the video window, instead of opening the web browser, which would
+  take the focus from the game.
+- Each `MouseCatcher` needs its own window class name: a class keeps the window
+  procedure it was first registered with, so a second catcher with the same name
+  sent its mouse to the first.
+- The catcher's frame callbacks run on the catcher's thread and must not take the
+  overlay's lock: whoever holds it may be waiting for the catcher (`SetWindowPos`
+  on the catcher waits for its thread).
+- Closing loads `ui/closed.html` and clears the history, which stops the sound and
+  lets go of the site's page.
+- The site cursor (hand over links) does not show: the catcher shows an arrow,
+  resize arrows on the edges, and a move cross on the bar.
+- Bilibili asks to log in after a while when not logged in, and pauses. Logging in
+  by QR code works without typing; it is kept in the browser data folder.
+- Memory: the hidden video window costs about 22 MB at start (WebView2, measured
+  152 MB without it, 175 MB with it). Playing YouTube: about 490 MB more, mostly the
+  page and the video decoder. After closing, the page's process shrinks slowly
+  (330 MB to 180 MB within 30 s in the test).
 
 ## Where things stand
 
@@ -53,6 +122,10 @@ checklist, resin timer, character builds.
 | Alt+Up | Glass only: lock / unlock (locked = clicks go to the game) |
 | Alt+\ | Hide / show |
 | Alt+- / Alt+= | Clearer / darker glass (0 to 100%, starts at 90%). Does nothing on the map |
+| Alt+Down | Video: play / pause |
+| Alt+Left / Alt+Right | Video: 5 s back / forward (held: repeats) |
+| Alt+[ / Alt+] | Video: quieter / louder, 10% steps (YouTube through its own player) |
+| Alt+' | Video: the player fills the video window / back to the page |
 
 ## Code map
 
@@ -69,9 +142,10 @@ checklist, resin timer, character builds.
 | `paimon/markers.py` | The kinds of things to find. To add one, see the note in the file. |
 | `paimon/worldmap.py` | Downloads and reads the world map and oculus positions. |
 | `paimon/mouse.py` | Invisible window that catches the mouse and passes it to the page. |
+| `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
-| `ui/` | The page shown in the overlay (HTML and CSS). |
+| `ui/` | The page shown in the overlay (HTML and CSS). `video.js` is the glass's video page; `closed.html` is what the video window shows once closed. |
 
 - Stack: Python 3.11, pywebview 6.2.1 (WebView2), OpenCV and NumPy for the
   player position. Versions are pinned in `Paimon TV.bat`.
@@ -136,7 +210,8 @@ checklist, resin timer, character builds.
   camera zooms too (confirmed by the user). Do not build features that need the
   wheel, and do not try to block it: that takes a mouse hook.
 - Typing does not work yet, since the overlay never has the keyboard. A text box
-  would need its own solution.
+  would need its own solution. The video link comes from the clipboard instead
+  (`win32.get_clipboard_text`, read only).
 - The circle's place and size are `MAP_CIRCLE` in `config.py`.
 - While the map is open, `menu_rect` in `overlay.py` holds the glass's position.
 - Hotkeys, page calls and the timer run on different threads, none of them the UI
@@ -166,7 +241,30 @@ line up with the map image.
 Stress: about 1,400 random clicks and hotkeys in three runs left the glass and map
 correct; 466 refreshes in a row were all right with no growth in memory or handles.
 
+Video, on the invisible desktop, with the clipboard faked
+(and the clipboard reader tested on its own in a private window station): 54 checks
+on a local page and YouTube ("Me at the zoo"), all right: bad links refused, every
+hotkey, clicks on the page and on YouTube's own play button, the bar (back, move,
+close), resizing and the smallest size, a lost button release, hide and show,
+lock, the keys while the map is open, Play last and Close video. The video window
+was never the active window of its thread, and WS_EX_NOACTIVATE stayed on both
+windows. Bilibili: the video is found, seeking and its own "web full screen"
+work; it paused for its login box. Stress: 1,200 video hotkeys in a row with no
+growth in handles (816 to 761) or memory (77 to 78 MB), 150 page clicks, 40
+close and reopen, and 1,882 and 1,920 random clicks, drags, hotkeys and links in
+two runs: the windows always agreed with the state. (An earlier run found the
+catcher coming back while hidden, from a drag still going on; fixed.) The existing kinds and
+glass/map stress tests gave the same results as before.
+
+The video page: 64 checks (it fits the user's 492x312 glass, also with a message; opening
+the map from it and coming back; 60 fast page changes) and two random runs of 1,157
+and 1,093 actions, all right.
+
 ## Not tested yet
+
+- The video player in the real game: whether the game ever loses focus when the
+  video opens or is clicked, and whether Alt plus a click works on the site's
+  controls. Also on a second monitor and at display scaling other than 100%.
 
 - How much the automatic refresh costs while the game runs.
 - The big map on the surface, and in the running game.

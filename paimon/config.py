@@ -16,20 +16,31 @@ KEYS = {
     "hide": "\\",
     "clearer": "-",
     "darker": "=",
+    # The video window (paimon/video.py). These work while the map is open too.
+    "play": "Down",     # play / pause
+    "back": "Left",     # 5 s back
+    "forward": "Right",  # 5 s forward
+    "quieter": "[",
+    "louder": "]",
+    "fill": "'",        # the video fills its window / back to the page
 }
-REPEATABLE = {"clearer", "darker"}  # keep firing while held down
+REPEATABLE = {"clearer", "darker", "back", "forward", "quieter", "louder"}  # keep firing while held down
+VIDEO_KEYS = {"play", "back", "forward", "quieter", "louder", "fill"}
 
 MIN_SIZE = (240, 135)
 # Round map, just under the game's minimap: center x, center y, diameter.
 # Measured on a 1920x1080 screen, scaled to the real screen height.
 MAP_CIRCLE = (165, 390, 230)
 REFRESH_CHOICES = (0.5, 1, 2, 5)  # seconds; the buttons are in ui/index.html
+VIDEO_SIZE = (640, 400)  # the video window's first size, before the user changes it
 # darkness: of the glass in %. showing: what the round map points to, see markers.py.
 # refresh: seconds between automatic refreshes of the round map.
 # accounts: one per game account, each with the ids of the oculi, chests, ... it has
 # taken. account: which one is in use. Names are numbers, since the overlay can't type.
+# video_url and video_rect: the last video link, and where its window was.
 DEFAULTS = {"darkness": 90, "rect": None, "refresh": 2, "showing": "oculi",
-            "accounts": [{"name": "Account 1", "found": []}], "account": 0}
+            "accounts": [{"name": "Account 1", "found": []}], "account": 0,
+            "video_url": None, "video_rect": None}
 MAX_ACCOUNTS = 10
 
 
