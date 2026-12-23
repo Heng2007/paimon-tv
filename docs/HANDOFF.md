@@ -97,10 +97,8 @@ To add things (text always through `strings.js`):
   `<div class="rows">`; a `<h2>` above starts a group. A row that is one button is
   `<button class="row">` with an icon last. A value goes in an `<output>`.
 - An on/off row, or one of several: `<button class="row" aria-pressed="true">`. The diamond at
-  the right fills when it is `"true"`. For `video-tracker`'s "On the map" on the Video page:
-  `<button id="follow" class="row" aria-pressed="false"><span data-text="follow"></span></button>`
-  in `#video-setting`, setting `aria-pressed` from its code. Rows there share a line where they
-  fit. At 492x312 there is room for one more line on that page if no message shows.
+  the right fills when it is `"true"`. See `#follow-video` on the Video page. Rows there share
+  a line where they fit. At 492x312 that page is full when a message of two lines shows.
 - A category in Settings: a button with `data-section="name"` in `#setting-tabs`, a
   `<section data-section="name">` in `#settings`, and the text `name`.
 - A slider: a row with an `<output>` and `<div class="slider no-drag"><i></i></div>`, then
@@ -125,8 +123,7 @@ is now part of `main`: see "Video player" below.
 ## Video player
 
 Made from `main` at `2e150c2` by a second agent while another kept working on `main`.
-Merged into `main` on 2026-12-22 at the user's request. Not merged yet: `video-tracker`
-(a yellow arrow on the round map for the video's character). Work for it goes to that branch.
+Merged into `main` on 2026-12-22 at the user's request.
 
 User story: watch a tutorial and play the game on the same screen, without a second
 screen for the video. What it adds:
@@ -188,6 +185,48 @@ Things that matter when changing it:
   page and the video decoder. After closing, the page's process shrinks slowly
   (330 MB to 180 MB within 30 s in the test).
 
+## The video's character
+
+Made by a third agent on `video-tracker`, merged into `main` on 2026-12-23 at the user's
+request. All branches are in `main` now; work goes there.
+
+User story: the tutorial shows the game's minimap too, and the user wants a second
+arrow on our round map where the video's character is. It is yellow, as the user drew it
+in a screenshot; the player's own stays blue. `paimon/follow.py` does it:
+
+- **The picture** comes from the page: `VideoWindow.picture` draws the largest `<video>`
+  on a canvas and sends the top left 65% of its height as a JPEG (all of it only to look
+  for the big map). So it is as sharp as the video whatever the window's size, and
+  nothing is downloaded or saved. For a video file from another site the browser
+  refuses the canvas; then that part of the page is captured instead.
+- **The minimap** is found by its player arrow (color and shape), not at a fixed place:
+  many creators enlarge it, cut it off or paste letters on it. The arrow's size and the
+  circle's rim tell the scale. A normal minimap is always at the same place, so
+  its scale is known exactly. The scale that worked is remembered per video.
+- **The place** is found with `locate.py` and `bigmap.py`. Its `Locator` and `BigMap`
+  share the large images and keypoints with the player's own, but not the last place.
+  White icons and letters are left out of the comparison (fourth channel of the
+  minimap); on Sumeru videos that made the difference between never and nearly always.
+- **When to believe it**: at once if the match is very clear, otherwise only when a
+  second picture, a bit further on, agrees. Videos cut to other places all the time.
+- One zoom of the whole map per look, 2 s apart, and slower each round without
+  success (up to 32 s). It does nothing while the picture is the same (paused), or the
+  overlay is hidden or the round map closed. It runs without the overlay's lock.
+- It needs the player's own position, since the round map is drawn around that.
+- The view moves to fit the arrow only while it follows the player (`following` in `map.js`).
+  Once the user zooms or drags, for example to see every spot of a specialty, it stays.
+- The three minimap zooms (`ZOOMS`) and leaving out white icons are shared with the
+  player's own arrow, in `locate.py`.
+- The user can turn it off with "On the map" on the video page (`follow` in
+  `settings.json`).
+
+Limits: only what is in the map data (no domains or separate maps; a new region only
+after the map updates); places that changed since an old video was made may never
+match; no arrow in the picture means no place; a minimap that turns with the
+character does not work; open sea and plain sand stay unsure; standing still on a weak
+match stays unsure until the character moves. In a compilation where the minimap's size
+changes, finding it again can take from 20 s to more than 40 s.
+
 ## Where things stand
 
 The overlay has two views:
@@ -235,6 +274,7 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
 | `paimon/video.py` | The video window, its bar, and the scripts behind the video hotkeys. |
 | `paimon/blur.py` | The blurred window under the glass. |
 | `paimon/gamefont.py` | Finds the game's font in the installed game. |
+| `paimon/follow.py` | Finds the video's character from the minimap in the video. |
 | `paimon/hotkeys.py` | Registers and listens for global hotkeys. |
 | `paimon/win32.py` | All ctypes / Windows API code. Keep it here. |
 | `paimon/strings.py` | Python's own text (message boxes) in English and Chinese. |
@@ -398,10 +438,46 @@ of the video and pages, picking, accounts, kinds). Random runs of 4,088, 6,140, 
 all pages, and the earlier random tests (877, 808, 1,487 and 1,835): states right, no page errors, no growth
 in memory or handles (counted after a garbage collection; without one, handles swing by a few hundred).
 
+The video's character (before it was in `main`), in the app on the invisible desktop, with
+each place compared by eye with the map:
+
+- 20 real tutorials from YouTube and Bilibili (360p to 720p), 5 or 6 scenes each: no
+  wrong place seen. With the final matching, 8 of them: found in 40 of 48
+  scenes; the rest unsure (some had no usable minimap). Most are found within 2 to 8 s; it can lose them for a
+  moment later. The worst are sand, places that changed, and domains.
+- The user's screenshot with a video in it: right on the layer, after about 6 s; three
+  of four more strongly compressed copies stay unsure, as the picture stands still. The
+  one with the big map in the video: right.
+- 120 synthetic minimaps (360p to 720p, three zooms, normal and enlarged, icons, letters,
+  strong compression): 102 right, 2 right but on another layer, 16 unsure, 0 wrong. In
+  8 of the 104 the arrow pointed the wrong way, mostly small minimaps at 360p.
+- Page, both sources of the picture, pause, short and far jumps, hide, map closed, off, a
+  page without a video, change of video, close: all right.
+- Cost, share of one processor core, Python process only: about 2% with the map at 2 s,
+  4% at 0.5 s; paused under 1%. A whole-map search is 1 to 3 s on two threads.
+- Stress: 1,336 random clicks, hotkeys, jumps, video changes and closes in three
+  runs, one with following off as a comparison: no errors, no growth in handles, about
+  25 to 35 MB more memory for the second zoom's map, the lock never waited for longer
+  than 0.06 s. The video tests of `video-player` (64 checks and its stress test) and
+  the map tests pass as before. One of 6 runs of the map test on this branch reported
+  the glass with the map's size; it did not come back, nor in 7 runs without this
+  change. Found and fixed
+  on `main` since: a click on minimize just as the map opened (see `menu_rect` above).
+
+The version merged into `main` (2026-12-23), on the invisible desktop: 20 checks with both at once (a
+picked specialty with every spot, the player's and the video's arrows, got it and undo, a
+language switch, the arrow lost or on another layer, video closed or hidden), the 76 page and
+video, 40 slider, 39 picking and 7 glass checks, and the page in both languages at 492x312,
+760x480, 1920x1032 and 340x255 with nothing cut. Four random runs (one of them of 4,545 actions,
+two with a real video being followed): no errors, video never active, memory and handles steady.
+
+
 ## Not tested yet
 
-- `genshin-ui` in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
-
+- The Genshin look in the real game: how it reads over moving scenes, and dragging a slider with Alt held.
+- The video's character in the real game, next to the player's own arrow, and what it
+  costs there.
+- Bilibili above 360p (needs a login), and videos with the minimap in another corner.
 - The video player in the real game: whether the game ever loses focus when the
   video opens or is clicked, and whether Alt plus a click works on the site's
   controls. Also on a second monitor and at display scaling other than 100%.

@@ -51,6 +51,7 @@
     <symbol id="shade" viewBox="0 0 24 24">
       <circle class="line" cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/>
     </symbol>
+    <symbol id="arrow" viewBox="-13 -13 26 26"><path d="M0-12 11 9 4 7.5 0 3-4 7.5-11 9z"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 3.5l13 8.5-13 8.5z"/></symbol>
   </svg>
 
@@ -102,6 +103,7 @@
         <button id="paste-video" class="row" data-title="pasteVideoHelp"><span data-text="pasteVideo">Paste &amp; play</span><svg><use href="#play"/></svg></button>
         <button id="last-video" class="row" hidden><span data-text="lastVideo">Play last</span><svg><use href="#play"/></svg></button>
         <button id="close-video" class="row" hidden><span data-text="closeVideo">Close video</span><svg><use href="#cross"/></svg></button>
+        <button id="follow-video" class="row" data-title="followVideoHelp"><span data-text="followVideo">On the map</span><svg><use href="#arrow"/></svg></button>
       </div>
       <div id="video-message" class="message"></div>
       <!-- The keys are set in paimon/config.py. -->

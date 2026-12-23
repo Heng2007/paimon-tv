@@ -17,6 +17,7 @@ import webview
 
 from . import config, hotkeys, strings, win32
 from .blur import Blur
+from .follow import Follower
 from .guide import Guide
 from .mouse import MouseCatcher
 from .video import VideoWindow, check_link
@@ -62,6 +63,7 @@ class Overlay:
         self.video = VideoWindow(self.settings, self.lock,
                                  lambda: win32.get_monitor(self.hwnd, with_taskbar=False))
         self.video.on_change = self.update_page
+        self.follower = Follower(self.video, self.guide)
         self.video_message = ""  # under the video buttons, by its name in ui/strings.js
         self.window.expose(  # for ui/window.js
             self.start_drag, self.drag, self.minimize, self.toggle_maximized, self.close,
@@ -69,7 +71,8 @@ class Overlay:
             self.prepare_map, self.map_file, self.locate, self.mark_found,
             self.set_refresh, self.set_darkness, self.show_on_map, self.view, self.choices, self.places,
             self.switch_account, self.add_account, self.remove_account, self.set_language,
-            self.paste_video, self.play_last_video, self.close_video)
+            self.paste_video, self.play_last_video, self.close_video,
+            self.toggle_follow, self.follow_video)
         self.window.events.shown += self.on_shown
         self.window.events.loaded += self.update_page
         self.window.events.closing += self.on_closing
@@ -146,7 +149,7 @@ class Overlay:
 
     def video_summary(self):
         return {"open": self.video.showing, "last": self.settings["video_url"],
-                "message": self.video_message}
+                "message": self.video_message, "follow": self.settings["follow"]}
 
     def stay_on_top(self):
         """Games can push themselves above us, so keep coming back."""
@@ -360,6 +363,22 @@ class Overlay:
         self.video.close()
         self.video_message = ""
         self.update_page()
+
+    @one_at_a_time
+    def toggle_follow(self):
+        self.settings["follow"] = not self.settings["follow"]
+        config.save_settings(self.settings)
+        self.update_page()
+
+    def follow_video(self):
+        """For the round map: where the video's character is, see follow.py. It can
+        take seconds, so it must not hold the lock.
+        """
+        if self.hidden or not self.menu_rect:
+            return {"unchanged": True}  # nobody is looking at the map
+        if not self.settings["follow"] or not self.video.showing:
+            return {"video": None}
+        return self.follower.follow()
 
     @one_at_a_time
     def video_key(self, action):

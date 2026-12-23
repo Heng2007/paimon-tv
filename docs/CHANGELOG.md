@@ -5,6 +5,11 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 11:58 - The video's character merged into main
+- The yellow arrow for the character of the video, on the round map, is now part of the main version.
+- Its "On the map" switch is a row on the Video page in the Genshin look, in English and Chinese.
+- It works together with picking a specialty: zooming out still shows every spot, and the map stays where you put it while both arrows move.
+
 ### 11:43 - The Genshin look merged into main
 - The look of the game's Settings, the game's lettering, the blurred see-through glass and the rounded corners are now part of the main version.
 
@@ -50,6 +55,13 @@ Add an entry in the same commit as the change it describes.
 ### 23:03 - Fixed: glass coming back the size of the map
 - Clicking minimize just as the map opened could bring the glass back as small as the map, and clicking close then could end the app. Both clicks are now ignored while the map is open.
 - Fixed an error when a drag started just as the glass was minimized.
+
+### 21:57 - See where the video's character is (branch video-tracker)
+- While a video plays, the round map shows a second, yellow arrow where the character of the video is, next to your own blue one. It reads the minimap in the video's top left corner, also when the creator enlarged it.
+- If they are outside the circle, small chevrons at its edge point the way: one is near, three is far. If you are close enough, the map zooms out to show both.
+- The arrow fades while the video's minimap can't be read, and goes away when the video jumps far, changes or closes.
+- When the video shows the game's big map, the place is read from that too.
+- New "On the map" button on the Video page turns it on or off. It starts on.
 
 ### 20:28 - Video player merged into main
 - The video window and its page on the glass are now part of the main version.

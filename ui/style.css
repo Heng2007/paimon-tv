@@ -418,6 +418,26 @@ output {
   border-color: var(--slate);
 }
 
+#video-page {
+  padding-bottom: 0.3rem; /* or a message of two lines makes it scroll at 492x312 */
+}
+
+/* The third button gets the next line to itself where only two fit. */
+@media (max-width: 660px) {
+  #last-video:not([hidden]) ~ #follow-video,
+  #close-video:not([hidden]) ~ #follow-video {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The arrow of the video's character, as on the round map. */
+#follow-video svg {
+  fill: #ffd800;
+  stroke: var(--slate);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
 /* Drawn like a key on the keyboard. */
 kbd {
   box-sizing: border-box;
