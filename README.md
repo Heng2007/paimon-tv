@@ -119,6 +119,11 @@ by matching the mini-map with the world map, without a trained model.
 - [docs/HANDOFF.md](docs/HANDOFF.md): how everything works, and the rules for changing it. Read it first.
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): every change, newest first.
 
+## License
+
+The code is under the [MIT License](LICENSE): you may use, change and share it, also in your own projects,
+as long as you keep the license text with it. The Philosopher font has its own license, see below.
+
 ## Credits
 
 Genshin Impact, its map, icons and names belong to HoYoverse. This is a fan project, and none of

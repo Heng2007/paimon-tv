@@ -5,6 +5,9 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 12:48 - MIT license
+- The code is now under the MIT License (`LICENSE`), and both READMEs say so. The Philosopher font keeps its own licence.
+
 ### 12:40 - README in English and Chinese
 - What Paimon TV does, how to install and use it, the hotkeys and the limits, for players. `README.md` is in English and `README.zh-CN.md` in Simplified Chinese, each with the game's official terms.
 
