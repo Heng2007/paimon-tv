@@ -274,6 +274,11 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   the best place clearly beats the second best, so prefer "unsure" over a guess if
   you tune it. Whole map: 2 s per zoom on
   two processor threads. Near the last position: about 0.1 s.
+- The game does not draw everything like the map we download: the pit of the Chasm is nearly
+  black on the map and soft blue on the minimap. So when the colors do not fit, `Locator`
+  searches again with `lines()` only. In tests wrong places scored 0.42 at most with
+  no lead, right ones 0.59 or more. Minimaps drawn from the map data cannot show such
+  places, only real screenshots can. The video's Follower does not use this second search.
 - Automatic refresh: the timer is in `ui/map.js`, the limits in `guide.py`. It does
   nothing while the map is closed or hidden or the minimap looks the same, and
   searches the whole map at most every 15 s, because that is heavy while a game

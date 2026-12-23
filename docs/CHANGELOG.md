@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 11:08 - Finds you by the pit of the Chasm
+- Around the big pit of the Chasm the game's minimap has other colors than the downloaded map, so your arrow was never found there, not even after pressing M. When the colors do not fit, the app now compares only the lines (cliffs and paths).
+- Places elsewhere that were too unclear before are found more often too.
+
 ### 10:45 - See-through, blurred glass like the game's (branch `genshin-ui`)
 - The game now shows through the glass, blurred, as behind its own menus. The round map is unchanged.
 - Darkness starts at 30% for everyone once, as the old values belonged to the nearly solid glass. The slider and Alt+- / Alt+= work as before.
