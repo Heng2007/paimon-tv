@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-22
 
+### 23:33 - Finds you in caves with another minimap zoom
+- In some caves (such as the Extraction Research Center in Snezhnaya) the game zooms the minimap in a way the app did not know, so your arrow was only found after pressing M, and lost again right after. It now finds and follows you there.
+- White icons on the minimap no longer get in the way.
+
 ### 23:03 - Fixed: glass coming back the size of the map
 - Clicking minimize just as the map opened could bring the glass back as small as the map, and clicking close then could end the app. Both clicks are now ignored while the map is open.
 - Fixed an error when a drag started just as the glass was minimized.

@@ -126,9 +126,8 @@ in a screenshot; the player's own stays blue. `paimon/follow.py` does it:
   success (up to 32 s). It does nothing while the picture is the same (paused), or the
   overlay is hidden or the round map closed. It runs without the overlay's lock.
 - It needs the player's own position, since the round map is drawn around that.
-- A third minimap zoom exists: 0.8 units per pixel, indoors in Snezhnaya and Nod-Krai.
-  Only the video uses it (`VIDEO_ZOOMS`). **Worth adding to `ZOOMS` for the player too**,
-  and so is leaving out the white icons; both need tests with the player's screenshots.
+- The three minimap zooms (`ZOOMS`) and leaving out white icons are shared with the
+  player's own arrow, in `locate.py`.
 - The user can turn it off with "On the map" on the video page (`follow` in
   `settings.json`).
 
@@ -137,7 +136,7 @@ after the map updates); places that changed since an old video was made may neve
 match; no arrow in the picture means no place; a minimap that turns with the
 character does not work; open sea and plain sand stay unsure; standing still on a weak
 match stays unsure until the character moves. In a compilation where the minimap's size
-changes, finding it again can take about 20 s.
+changes, finding it again can take from 20 s to more than 40 s.
 
 ## Where things stand
 
@@ -204,16 +203,20 @@ checklist, resin timer, character builds.
   mouse handling; buttons, links and inputs are already excluded.
 - Player position: `locate.py` compares a screenshot of the minimap with the map
   (template matching, no trained model). It reads the screen only, never the game.
-  The game zooms the minimap differently in different places: 0.56 map units per
-  pixel near Liyue Harbor, 1.67 at the Court of Fontaine (at 1080p). Both are always
-  tried; the refresh button also tries zooms not seen yet. If the user reports a
-  place it never finds, measure the zoom there first. It returns nothing unless
+  The game zooms the minimap differently in different places, in map units per pixel at
+  1080p: 1.67 (5/3) at the Court of Fontaine, 0.56 (5/9) near Liyue Harbor, 0.83 (5/6)
+  in some caves and indoors, such as the Extraction Research Center in Snezhnaya. All
+  three are always tried; the refresh button also tries zooms not seen yet. If the user
+  reports a place it never finds, measure the zoom there first (that was the reason
+  twice). White icons are left out of the comparison (fourth channel). Near the last
+  place, another zoom than before must fit very well (`SURE`), except just after the big
+  map showed the place. It returns nothing unless
   the best place clearly beats the second best, so prefer "unsure" over a guess if
   you tune it. Whole map: 2 s per zoom on
   two processor threads. Near the last position: about 0.1 s.
 - Automatic refresh: the timer is in `ui/map.js`, the limits in `guide.py`. It does
   nothing while the map is closed or hidden or the minimap looks the same, and
-  searches the whole map at most every 10 s, because that is heavy while a game
+  searches the whole map at most every 15 s, because that is heavy while a game
   runs. If it loses the player, the last position stays, faded. Dragging or zooming
   stops the view from following until refresh or got it is pressed.
 - Big map (the user's idea, as a backup): when the minimap gives no position, `guide.py`

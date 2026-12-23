@@ -15,9 +15,10 @@ cv2.setNumThreads(2)  # leave the rest of the processor to the game
 CENTER = 168, 124
 RADIUS = 100
 # Map units covered by one minimap pixel. The game zooms the minimap differently in
-# different places; both of these were measured from screenshots.
-ZOOMS = 1.67, 0.56
-OTHER_ZOOMS = 1.15, 1.4, 2.0, 2.35, 0.8  # in case there are more
+# different places; these were measured from screenshots (5/3, 5/9 and 5/6). 0.83 is
+# for some caves and indoors, such as in Snezhnaya.
+ZOOMS = 1.67, 0.56, 0.83
+OTHER_ZOOMS = 1.15, 1.4, 2.0, 2.35  # in case there are more
 FINE_TUNE = 0.92, 0.96, 1.04, 1.08  # tried around each of those
 # A match counts if it is this good, and this much better than the next best place.
 GOOD, MARGIN = 0.6, 0.08
@@ -48,6 +49,16 @@ def minimap_mask(size):
     mask[:26, 80:120] = 0
     small = cv2.resize(mask, (size, size), interpolation=cv2.INTER_AREA) > 200
     return cv2.merge([small.astype(np.float32)] * 3)
+
+
+def without_icons(minimap):
+    """Adds a fourth channel: 0 under white icons and letters, which are not on the map."""
+    low, high = minimap.min(axis=2), minimap.max(axis=2)
+    icons = cv2.dilate(((low > 195) & (high - low < 40)).astype(np.uint8), np.ones((9, 9), np.uint8))
+    shown = np.full(icons.shape, 255, np.uint8)
+    if icons[minimap_mask(2 * RADIUS)[:, :, 0] > 0].mean() < 0.35:  # more than that is snow
+        shown[icons > 0] = 0
+    return np.dstack([minimap, shown])
 
 
 def compare(area, minimap, size):
@@ -87,6 +98,7 @@ class Locator:
         self.world = world
         self.coarse = {} if coarse is None else coarse  # see coarse_map() and coarse_layer_maps()
         self.last = None  # x, y
+        self.from_big_map = False  # whether that was read from the big map
         self.zoom = ZOOMS[0]
         self.layer = SURFACE
 
@@ -100,8 +112,14 @@ class Locator:
         heading = self.heading(minimap[RADIUS - 20:RADIUS + 20, RADIUS - 20:RADIUS + 20])
         if heading is None:  # no arrow, so the minimap is not on screen
             return None
+        minimap = without_icons(minimap)
         zooms = [self.zoom, *(zoom for zoom in ZOOMS if zoom != self.zoom)]  # the last one first
-        spot = self.search(self.search_nearby, minimap, zooms)
+        if self.from_big_map:  # surely near here, but the zoom may be another one
+            spot = self.search(self.search_nearby, minimap, zooms)
+        else:
+            spot = self.search_nearby(minimap, self.zoom)
+            if not spot:  # after a teleport, the old place at another zoom can look a bit like it
+                spot = self.search(self.search_nearby, minimap, zooms[1:], SURE)
         if not spot and may_search_everywhere():
             spot = self.search(self.search_everywhere, minimap, zooms)
             if not spot and thorough:
@@ -111,12 +129,25 @@ class Locator:
             return None
         x, y, self.zoom, self.layer = spot
         self.last = x, y
+        self.from_big_map = False
         return x, y, heading, self.layer
 
-    @staticmethod
-    def search(method, minimap, zooms):
-        """The first (x, y, zoom, layer) that method finds, or None."""
-        return next(filter(None, (method(minimap, zoom) for zoom in zooms)), None)
+    def search(self, method, minimap, zooms, least=0):
+        """The (x, y, zoom, layer) that method finds, or None. A place can look a bit like
+        another one at the wrong zoom, so unless it fits very well, the best one counts.
+        It must fit better than least.
+        """
+        best, best_fit = None, least
+        for zoom in zooms:
+            spot = method(minimap, zoom)
+            if spot:
+                x, y, _, layer = spot
+                fit = max(self.matches_near(minimap, spot[2], layer, x, y, 8, 1))[0]
+                if fit > SURE:
+                    return spot
+                if fit > best_fit:
+                    best, best_fit = spot, fit
+        return best
 
     @staticmethod
     def cyan(image, least_saturation=170, least_value=190):

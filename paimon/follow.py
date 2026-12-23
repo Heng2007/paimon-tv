@@ -19,12 +19,11 @@ import cv2
 import numpy as np
 
 from .bigmap import BigMap
-from .locate import ARROW, RADIUS, SURE, ZOOMS, Locator, minimap_mask
+from .locate import ARROW, RADIUS, SURE, ZOOMS, Locator, without_icons
 
 HEIGHT = 720  # the video's frame is worked on as if it were this high
 PLACE = 112, 82.7  # the minimap's middle in such a frame, when it was not enlarged
 SCALE = HEIGHT / 1080  # and its size, compared with a 1920x1080 screen
-VIDEO_ZOOMS = *ZOOMS, 0.8  # 0.8: indoors in Snezhnaya, seen in a video
 # A match must be this good and this much better than the next best place, or it
 # waits for another picture that agrees.
 CLEAR, CLEAR_MARGIN = 0.7, 0.15
@@ -115,18 +114,14 @@ def cut_out(corner, x, y, scale):
     place = np.float32([[1 / scale, 0, RADIUS - x / scale], [0, 1 / scale, RADIUS - y / scale]])
     side = 2 * RADIUS, 2 * RADIUS
     how = cv2.INTER_AREA if scale > 1 else cv2.INTER_LINEAR
-    minimap = cv2.warpAffine(corner, place, side, flags=how)
+    minimap = without_icons(cv2.warpAffine(corner, place, side, flags=how))
     inside = cv2.warpAffine(np.full(corner.shape[:2], 255, np.uint8), place, side)
-    low, high = minimap.min(axis=2), minimap.max(axis=2)
-    icons = cv2.dilate(((low > 195) & (high - low < 40)).astype(np.uint8), np.ones((9, 9), np.uint8))
-    shown = minimap_mask(2 * RADIUS)[:, :, 0] > 0
-    if icons[shown].mean() < 0.35:  # more than that is snow
-        inside[icons > 0] = 0
-    return np.dstack([minimap, inside])
+    minimap[:, :, 3] = np.minimum(minimap[:, :, 3], inside)
+    return minimap
 
 
 def known_zoom(zoom):
-    return min(VIDEO_ZOOMS, key=lambda known: abs(np.log(known / zoom)))
+    return min(ZOOMS, key=lambda known: abs(np.log(known / zoom)))
 
 
 class Follower:
@@ -231,7 +226,7 @@ class Follower:
         scale = self.scale(corner, x, y, size)
         minimap = cut_out(corner, x, y, scale)
         last = self.locator.zoom  # tried first; may be slightly off a known one, see keep_in_mind()
-        zooms = [last, *(zoom for zoom in VIDEO_ZOOMS if zoom != known_zoom(last))]
+        zooms = [last, *(zoom for zoom in ZOOMS if zoom != known_zoom(last))]
         found = self.locator.search(self.locator.search_nearby, minimap, zooms)
         if found and self.agrees(found, minimap):
             return self.believe(found, heading, scale)
@@ -308,7 +303,7 @@ class Follower:
         # between, and one of them each time every zoom was tried in vain.
         size, rim = size * 1.12, rim * 1.03
         between = np.sqrt(size * rim) if abs(rim / size - 1) < 0.15 else size
-        return (between, rim, size)[self.zoom_turn // len(VIDEO_ZOOMS) % 3]
+        return (between, rim, size)[self.zoom_turn // len(ZOOMS) % 3]
 
     # -- the big map --
     def on_big_map(self):

@@ -11,7 +11,7 @@ from .locate import Locator, minimap_area
 from .markers import KINDS, ONCE
 from .worldmap import WorldMap
 
-FULL_SEARCH_EVERY = 10  # seconds, at most, for automatic refreshes
+FULL_SEARCH_EVERY = 15  # seconds, at most, for automatic refreshes
 SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
 
 UNKNOWN = "Can't tell where you are. Open the game's map (M) for a moment."

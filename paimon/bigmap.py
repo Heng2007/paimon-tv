@@ -53,6 +53,7 @@ class BigMap:
         spot = place @ [x, y, 1]
         layer, spot = self.find_layer(screen, x, y, units, *spot)
         self.locator.last, self.locator.layer = spot, layer
+        self.locator.from_big_map = True
         return *spot, heading, layer
 
     def find_arrow(self, screen, visible):
