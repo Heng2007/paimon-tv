@@ -42,19 +42,37 @@
 
 ## 安装
 
-需要准备：
+Paimon TV 需要 Windows 11。Windows 10 或许也能用，但还没有测试过。
 
-- Windows 11。Windows 10 或许也能用，但还没有测试过。
-- [Python 3.11](https://www.python.org/downloads/release/python-3119/)，安装时请保留安装程序提供的 `py` 启动器。
-- 首次启动时需要联网。
+它有两个版本，功能完全相同，并且共用同一份设置和记录，可以随时换着用，但同一时间只能运行一个。
 
-安装步骤：
+### 免安装版（推荐）
 
-1. 下载本仓库（**Code → Download ZIP**）并解压，或者用 Git 克隆。
-2. 双击 **`Paimon TV.bat`**。首次启动会自动安装所需组件，可能需要几分钟。
-3. 第一次打开圆形地图时，会下载提瓦特大陆的地图（约 55 MB）。游戏版本更新后如果地图有变化，会重新下载。
+不需要安装其他任何东西。
 
-更新时重新下载，或者运行 `git pull` 即可，你的设置和记录都会保留。
+1. 从[最新版本](https://github.com/Heng2007/paimon-tv/releases/latest)页面下载 `Paimon-TV-….zip`。
+2. 右键点击压缩包，选择「全部解压缩」，并让文件夹里的文件保持在一起。
+3. 双击文件夹里的 **`Paimon TV.exe`**。
+
+由于程序没有数字签名，Windows 可能会提示「Windows 已保护你的电脑」。如果你是从上面的页面下载的，
+点击「更多信息」，再点「仍要运行」即可。
+
+更新时下载新版本，替换原来的文件夹。
+
+### Python 版
+
+适合想查看或修改代码，或者想一直使用最新代码的人。
+
+1. 安装 [Python 3.11](https://www.python.org/downloads/release/python-3119/)，并保留安装程序提供的 `py` 启动器。
+2. 下载本仓库（**Code → Download ZIP**）并解压，或者用 Git 克隆。
+3. 双击 **`Paimon TV.bat`**。首次启动会自动安装所需组件，可能需要几分钟。
+
+更新时重新下载，或者运行 `git pull`。
+
+### 首次启动
+
+第一次打开圆形地图时，会下载提瓦特大陆的地图（约 55 MB）。游戏版本更新后如果地图有变化，会重新下载。
+更新 Paimon TV 时，你的设置和记录都会保留。
 
 ## 使用方法
 
@@ -101,12 +119,14 @@ Paimon TV 只看屏幕上的画面，和截图一样。它**不会**读取或修
 Paimon TV 没有自己的服务器。首次安装之后，它只在两种情况下联网：
 从米哈游公开的互动地图下载地图数据，以及打开你要看的视频网站。
 
-如果想卸载，关闭 Paimon TV，然后删除它的文件夹和 `%USERPROFILE%\.video-overlay` 即可。
+如果想卸载（两个版本都一样），关闭 Paimon TV，然后删除它的文件夹和 `%USERPROFILE%\.video-overlay` 即可。
 
 ## 开发者
 
 使用 Python 3.11、[pywebview](https://pywebview.flowrl.com/)（WebView2）、OpenCV 和 NumPy。
 定位的方法是把小地图和世界地图进行图像匹配，没有使用训练模型。
+
+运行 `py -3.11 package/build.py` 可以生成免安装版。
 
 - [docs/HANDOFF.md](docs/HANDOFF.md)：各部分的工作原理和修改规则（英文），修改代码前请先阅读。
 - [docs/CHANGELOG.md](docs/CHANGELOG.md)：全部改动记录（英文），最新的在最上面。

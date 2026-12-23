@@ -5,7 +5,7 @@ set "VENV=%USERPROFILE%\.video-overlay\venv"
 if errorlevel 1 (
   echo Setting up, this happens only once...
   py -3.11 -m venv "%VENV%" || goto failed
-  "%VENV%\Scripts\python.exe" -m pip install --disable-pip-version-check -q pywebview==6.2.1 numpy==2.4.6 opencv-python-headless==5.1.0.95 || goto failed
+  "%VENV%\Scripts\python.exe" -m pip install --disable-pip-version-check -q -r "%~dp0requirements.txt" || goto failed
 )
 start "" "%VENV%\Scripts\pythonw.exe" "%~dp0main.py"
 exit /b

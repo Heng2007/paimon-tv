@@ -5,6 +5,12 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 12:59 - A second version that needs no Python (1.0.0)
+- `Paimon TV.exe`: unpack the zip from Releases and start it. Nothing else to install. `Paimon TV.bat` stays for those who have Python; both share the same settings and lists.
+- Raising the version number on `main` builds the app on GitHub and puts it under Releases.
+- An icon of its own, and the licences of everything inside.
+- The READMEs explain both ways to install.
+
 ### 12:48 - MIT license
 - The code is now under the MIT License (`LICENSE`), and both READMEs say so. The Philosopher font keeps its own licence.
 

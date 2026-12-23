@@ -45,20 +45,38 @@ is** and shows it on the round map as a yellow arrow.
 
 ## Install
 
-You need:
+Paimon TV needs Windows 11. Windows 10 may work but has not been tried.
 
-- Windows 11. Windows 10 may work but has not been tried.
-- [Python 3.11](https://www.python.org/downloads/release/python-3119/), with the `py` launcher that its installer offers.
-- An internet connection for the first start.
+There are two versions. They are the same app and share your settings and lists, so you can switch at
+any time. Only one can run at once.
 
-Then:
+### The app (easiest)
 
-1. Download this repository (**Code → Download ZIP**) and unpack it, or clone it with Git.
-2. Double-click **`Paimon TV.bat`**. The first start installs what it needs, which can take a few minutes.
-3. The first time you open the round map, it downloads the map of Teyvat (about 55 MB). It does so
-   again after a game update that changes the map.
+Nothing else to install.
 
-To update, download it again or run `git pull`. Your settings and lists are kept.
+1. Download `Paimon-TV-….zip` from the [latest release](https://github.com/Heng2007/paimon-tv/releases/latest).
+2. Right-click it, choose **Extract All**, and keep the files in the folder together.
+3. Double-click **`Paimon TV.exe`** in the folder.
+
+Windows may say that it protected your PC, because the app is not signed. If you got it from the page
+above, choose **More info**, then **Run anyway**.
+
+To update, download the new version and replace the folder.
+
+### With Python
+
+For those who want to read or change the code, or always have the newest version.
+
+1. Install [Python 3.11](https://www.python.org/downloads/release/python-3119/), with the `py` launcher that its installer offers.
+2. Download this repository (**Code → Download ZIP**) and unpack it, or clone it with Git.
+3. Double-click **`Paimon TV.bat`**. The first start installs what it needs, which can take a few minutes.
+
+To update, download it again or run `git pull`.
+
+### The first start
+
+The first time you open the round map, it downloads the map of Teyvat (about 55 MB). It does so again
+after a game update that changes the map. Your settings and lists are kept when you update.
 
 ## How to use it
 
@@ -109,12 +127,14 @@ Everything is kept on your PC in `%USERPROFILE%\.video-overlay`: your settings, 
 and the sign-ins of the video window. Paimon TV has no server of its own. After the first setup it goes online
 only for the map, from HoYoverse's public interactive map, and for the websites of the videos you open.
 
-To remove Paimon TV, close it and delete its folder and `%USERPROFILE%\.video-overlay`.
+To remove Paimon TV, either version, close it and delete its folder and `%USERPROFILE%\.video-overlay`.
 
 ## For developers
 
 Python 3.11, [pywebview](https://pywebview.flowrl.com/) (WebView2), OpenCV and NumPy. Your position is found
 by matching the mini-map with the world map, without a trained model.
+
+`py -3.11 package/build.py` makes the packaged app.
 
 - [docs/HANDOFF.md](docs/HANDOFF.md): how everything works, and the rules for changing it. Read it first.
 - [docs/CHANGELOG.md](docs/CHANGELOG.md): every change, newest first.
