@@ -12,10 +12,57 @@ import numpy as np
 from .worldmap import SURFACE, UNITS_PER_PIXEL
 
 LEVEL = 2  # map level the keypoints come from
-AREA = 70, 90, 1780, 1000  # of a 1920x1080 screen: the map without the buttons around it
+# The game's buttons around the map on a 1920x1080 screen: left, top, right, bottom.
+MARGINS = 70, 90, 140, 80
 ARROW_SIZE = 1.67  # the player arrow, compared with the one on the minimap
-ENOUGH = 25  # keypoints that must agree on the place
+# The screen is made this small to look for keypoints, since those of the map are of
+# large things. The second size takes three times longer, for when the first left doubt.
+SIZES = 0.25, 0.4
+ENOUGH = 20  # keypoints that must agree on the place; pictures of play had 13 at most
+HOPELESS = 6  # with fewer, the second size does not help
+SPREAD = 300  # pixels they must be apart, or it may be the minimap
+ZOOMS = 0.3, 3.2  # map units covered by one pixel. The game itself goes from about 0.4 to 2.6
 AROUND = 130  # pixels around the arrow used to tell which layer it is
+
+
+def fit(on_screen, on_map):
+    """(matrix, how many agree with it): the zoom and place that most pairs of points
+    agree on. The big map is never turned, so any two pairs give both.
+    """
+    nothing = None, 0
+    random = np.random.default_rng(0)
+    one, other = random.integers(0, len(on_screen), (2, 1000))
+    apart, moved = on_screen[other] - on_screen[one], on_map[other] - on_map[one]
+    length = (apart ** 2).sum(axis=1)
+    use = length > 30 ** 2
+    one, apart, moved, length = one[use], apart[use], moved[use], length[use]
+    zoom = (apart * moved).sum(axis=1) / length
+    turned = np.abs(apart[:, 0] * moved[:, 1] - apart[:, 1] * moved[:, 0]) / length
+    use = (zoom > ZOOMS[0]) & (zoom < ZOOMS[1]) & (turned < 0.05 * zoom)
+    if not use.any():
+        return nothing
+    one, zoom = one[use], zoom[use][:, None]
+    corner = on_map[one] - zoom * on_screen[one]
+
+    def agree(zoom, corner):
+        off = np.abs(on_screen[None] * zoom[:, None] + corner[:, None] - on_map[None]).max(axis=2)
+        return off < 6 + 3 * zoom
+
+    def is_enough(right):
+        return right.sum() >= HOPELESS and np.ptp(on_screen[right], axis=0).max() >= SPREAD
+    votes = agree(zoom, corner)
+    right = votes[votes.sum(axis=1).argmax()]
+    for _ in range(2):  # exactly, from all that agree
+        if not is_enough(right):
+            return nothing
+        middle, map_middle = on_screen[right].mean(axis=0), on_map[right].mean(axis=0)
+        apart = on_screen[right] - middle
+        zoom = (apart * (on_map[right] - map_middle)).sum() / (apart ** 2).sum()
+        corner = map_middle - zoom * middle
+        right = agree(np.array([[zoom]]), corner[None])[0]
+    if not is_enough(right):
+        return nothing
+    return np.array([[zoom, 0, corner[0]], [0, zoom, corner[1]]]), right.sum()
 
 
 class BigMap:
@@ -30,18 +77,9 @@ class BigMap:
     def locate(self, screen, covered):
         """Like Locator.locate(), from a picture of the whole screen.
 
-        covered: [left, top, right, bottom] of our own window on it.
+        covered: [left, top, right, bottom] of each window of our own on it.
         """
-        height, width = screen.shape[:2]
-        scale = 1 / min(width / 1920, height / 1080)
-        if abs(scale - 1) > 0.01:
-            screen = cv2.resize(screen, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        visible = np.zeros(screen.shape[:2], np.uint8)
-        left, top, right, bottom = AREA
-        visible[top:bottom, left:right] = 255
-        left, top, right, bottom = (max(0, round(n * scale)) for n in covered)
-        visible[top:bottom, left:right] = 0
-
+        screen, visible, _ = self.prepare(screen, covered)
         arrow = self.find_arrow(screen, visible)
         if not arrow:
             return None
@@ -55,6 +93,23 @@ class BigMap:
         self.locator.last, self.locator.layer = spot, layer
         self.locator.from_big_map = True
         return *spot, heading, layer
+
+    @staticmethod
+    def prepare(screen, covered):
+        """The picture at the size of a 1920x1080 screen, where it can show the map, and
+        how many times larger the real one is.
+        """
+        height, width = screen.shape[:2]
+        scale = min(width / 1920, height / 1080)
+        if abs(scale - 1) > 0.01:
+            screen = cv2.resize(screen, None, fx=1 / scale, fy=1 / scale, interpolation=cv2.INTER_AREA)
+        visible = np.zeros(screen.shape[:2], np.uint8)
+        left, top, right, bottom = MARGINS
+        visible[top:-bottom, left:-right] = 255
+        for rect in covered:
+            left, top, right, bottom = (max(0, round(n / scale)) for n in rect)
+            visible[top:bottom, left:right] = 0
+        return screen, visible, scale
 
     def find_arrow(self, screen, visible):
         """(x, y, heading) of the player arrow, or None if this is not the big map."""
@@ -77,25 +132,33 @@ class BigMap:
 
     def match(self, screen, visible):
         """The matrix from screen pixels to map units, or None if unsure."""
-        points, details = self.sift.detectAndCompute(cv2.cvtColor(screen, cv2.COLOR_BGR2GRAY), visible)
-        if details is None or len(points) < ENOUGH:
-            return None
+        gray = cv2.cvtColor(screen, cv2.COLOR_BGR2GRAY)
+        for size in SIZES:
+            place, agree = self.match_at(size, gray, visible)
+            if agree >= ENOUGH:
+                return place
+            if agree < HOPELESS:
+                break
+        return None
+
+    def match_at(self, size, gray, visible):
+        """Like fit(), from the screen made this small."""
+        small = cv2.resize(gray, None, fx=size, fy=size, interpolation=cv2.INTER_AREA)
+        inside = cv2.resize(visible, small.shape[::-1], interpolation=cv2.INTER_NEAREST)
+        points, details = self.sift.detectAndCompute(small, inside)
+        if len(points) < HOPELESS:
+            return None, 0
         matcher, positions = self.keypoints()
         with self.matching:
             nearest = matcher.knnMatch(details, k=2)
         pairs = [pair[0] for pair in nearest
                  if len(pair) == 2 and pair[0].distance < 0.75 * pair[1].distance]
-        if len(pairs) < ENOUGH:
-            return None
-        place, agree = cv2.estimateAffinePartial2D(
-            np.float32([points[pair.queryIdx].pt for pair in pairs]),
-            np.float32([positions[pair.trainIdx] for pair in pairs]),
-            ransacReprojThreshold=12, maxIters=5000)
-        if place is None or agree.sum() < ENOUGH:
-            return None
-        # The big map is never turned.
-        turned = abs(np.degrees(np.arctan2(place[1, 0], place[0, 0])))
-        return place if turned < 2 else None
+        if len(pairs) < HOPELESS:
+            return None, 0
+        # OpenCV counts from 0.25 pixels before the middle of the first pixel.
+        on_screen = (np.float64([points[pair.queryIdx].pt for pair in pairs]) + 0.25) / size - 0.5
+        on_map = np.float64([positions[pair.trainIdx] for pair in pairs]) + 0.25 * UNITS_PER_PIXEL[LEVEL]
+        return fit(on_screen, on_map)
 
     def keypoints(self):
         """Those of the surface and all layers, worked out once per map version."""

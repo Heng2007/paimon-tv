@@ -5,6 +5,10 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 14:05 - The game's big map is read faster and more exactly (branch `waypoint-travel`)
+- Finding you on the big map (M) takes about 0.1 s of work instead of 0.4 to 1.7 s, and the place is exact to about a pixel.
+- A map that shows in the video window is no longer mistaken for the game's own.
+
 ### 12:12 - Names for accounts, and a Data page
 - Accounts can have a name of your own: Settings, Account, "Change its name". You click the letters on the page, since the overlay never takes the keyboard from the game. Paste puts in a name you copied, such as a Chinese one. Saving an empty name brings the number back.
 - The first page shows that name with a Data button, in place of "Account 1 · 12 found". "Things found" is gone from Settings.

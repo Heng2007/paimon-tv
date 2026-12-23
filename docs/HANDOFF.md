@@ -346,6 +346,11 @@ Ideas mentioned but not decided: a daily checklist, resin timer, character build
   looks for the player arrow on the whole screen, and `bigmap.py` matches the map
   around it. Works at any map zoom, in the same coordinates. The user presses M; the
   app must not press keys in the game. After 3 misses the round map asks for it.
+  The keypoints are looked for on the screen shrunk to a quarter (then 0.4 if unsure): that is
+  10 times faster and finds more, as those of the map are of large things. `fit` in
+  `bigmap.py` only allows a zoom and a shift, since the map is never turned, and the points
+  must be spread wider than a minimap. All our own windows are left out, the video's too. OpenCV counts
+  pixels a quarter pixel off, hence the 0.25 in `match_at`.
 - Layers: 312 underground and underwater images with their coordinates come with the
   map (`v2/map/point_group`). On a layer the game draws it over the surface darkened
   to about 25%, and `layer_image` in `worldmap.py` rebuilds that for matching. The

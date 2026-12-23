@@ -19,6 +19,12 @@ SAME_PICTURE = 1.0  # average difference below which the minimap has not changed
 UNKNOWN = "unknown"  # where the player is
 
 
+def from_corner(monitor, rects):
+    """Rects on the screen, counted from the top left corner of that monitor."""
+    left, top = monitor[:2]
+    return [[x0 - left, y0 - top, x1 - left, y1 - top] for x0, y0, x1, y1 in rects]
+
+
 class Guide:
     def __init__(self, settings):
         self.settings = settings
@@ -57,7 +63,7 @@ class Guide:
         return data and base64.b64encode(data).decode()
 
     def locate(self, monitor, covered, automatic):
-        """covered: where our own window is. Returns what to show, {"error": ...}, or
+        """covered: where our own windows are. Returns what to show, {"error": ...}, or
         for automatic refreshes also {"unchanged": True}.
         """
         with self.lock:
@@ -67,9 +73,7 @@ class Guide:
             spot = self.locator.locate(
                 picture, lambda: self.may_search_everywhere(automatic), thorough=not automatic)
             if not spot:
-                left, top = monitor[:2]
-                covered = [covered[0] - left, covered[1] - top, covered[2] - left, covered[3] - top]
-                spot = self.big_map.locate(self.capture(monitor), covered)
+                spot = self.big_map.locate(self.capture(monitor), from_corner(monitor, covered))
             self.last_picture = picture if spot else None
         if not spot:
             return {"error": UNKNOWN}

@@ -315,7 +315,7 @@ class Follower:
         seen = self.video.picture(self.page, None, whole=True)
         if not seen or "image" not in seen:
             return None
-        spot = self.big_map.locate(self.read(seen["image"], seen["height"], 1080), [0, 0, 0, 0])
+        spot = self.big_map.locate(self.read(seen["image"], seen["height"], 1080), [])
         if spot:
             self.maybe = None
         return spot

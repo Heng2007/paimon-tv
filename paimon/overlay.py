@@ -265,8 +265,14 @@ class Overlay:
     def locate(self, automatic):
         if automatic and (self.hidden or not self.menu_rect):
             return {"unchanged": True}  # nobody is looking at the map
-        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True),
-                                 win32.get_rect(self.hwnd) or [0, 0, 0, 0], automatic)
+        return self.guide.locate(win32.get_monitor(self.hwnd, with_taskbar=True), self.our_windows(), automatic)
+
+    def our_windows(self):
+        """The rects of those that hide a part of the game."""
+        windows = [self.hwnd]
+        if self.video.showing and not self.video.hidden:
+            windows.append(self.video.hwnd)
+        return [rect for rect in map(win32.get_rect, windows) if rect]
 
     @one_at_a_time
     def set_refresh(self, seconds):
