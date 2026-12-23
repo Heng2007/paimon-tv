@@ -15,13 +15,15 @@ cv2.setNumThreads(2)  # leave the rest of the processor to the game
 CENTER = 168, 124
 RADIUS = 100
 # Map units covered by one minimap pixel. The game zooms the minimap differently in
-# different places; these were measured from screenshots (5/3, 5/9 and 5/6). 0.83 is
+# different places; these were measured from screenshots. 5/6 is
 # for some caves and indoors, such as in Snezhnaya.
-ZOOMS = 1.67, 0.56, 0.83
+ZOOMS = 5 / 3, 5 / 9, 5 / 6
 OTHER_ZOOMS = 1.15, 1.4, 2.0, 2.35  # in case there are more
 FINE_TUNE = 0.92, 0.96, 1.04, 1.08  # tried around each of those
 # A match counts if it is this good, and this much better than the next best place.
 GOOD, MARGIN = 0.6, 0.08
+# The same when only the lines are compared, see lines().
+GOOD_LINES, LINES_MARGIN = 0.5, 0.15
 NEARBY = 400  # units around the last position to try first
 WALKED = 120  # units the player may have moved without teleporting
 SURE = 0.8  # below this, also look whether another layer fits better
@@ -61,21 +63,35 @@ def without_icons(minimap):
     return np.dstack([minimap, shown])
 
 
-def compare(area, minimap, size):
+def lines(image):
+    """Only the lines, such as cliffs and paths, all equally strong. For places where the
+    game paints the minimap in other colors than the map we have, such as the pit of
+    the Chasm: nearly black on the map, soft blue on the minimap.
+    """
+    gray = cv2.cvtColor(image[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    change = gray - cv2.GaussianBlur(gray, (0, 0), 2)
+    return change / (np.sqrt(cv2.GaussianBlur(change * change, (0, 0), 4)) + 4)
+
+
+def compare(area, minimap, size, only_lines=False):
     """How well the minimap, shrunk to size, fits at each spot of area (-1 to 1).
     It may have a fourth channel, 0 where it shows no map.
     """
-    area = area.astype(np.float32)
-    small = cv2.resize(minimap, (size, size), interpolation=cv2.INTER_AREA).astype(np.float32)
+    small = cv2.resize(minimap, (size, size), interpolation=cv2.INTER_AREA)
     mask = minimap_mask(size)
     if small.shape[2] == 4:
         mask *= small[:, :, 3:] > 200
-    fit = cv2.matchTemplate(area, small[:, :, :3], cv2.TM_CCOEFF_NORMED, mask=mask)
+    if only_lines:
+        area, small, mask, least = lines(area), lines(small), mask[:, :, 0].copy(), 0.25
+        gray = area
+    else:
+        area, small, least = area.astype(np.float32), small[:, :, :3].astype(np.float32), 4
+        gray = area.mean(axis=2)
+    fit = cv2.matchTemplate(area, small, cv2.TM_CCOEFF_NORMED, mask=mask)
     # Flat spots give meaningless scores.
-    gray = area.mean(axis=2)
     box = dict(ddepth=-1, ksize=(size, size), anchor=(0, 0))
     variance = cv2.boxFilter(gray * gray, **box) - cv2.boxFilter(gray, **box) ** 2
-    flat = variance[:fit.shape[0], :fit.shape[1]] < 4
+    flat = variance[:fit.shape[0], :fit.shape[1]] < least
     fit[flat | ~np.isfinite(fit) | (fit > 1.001)] = -1
     return fit
 
@@ -101,6 +117,7 @@ class Locator:
         self.from_big_map = False  # whether that was read from the big map
         self.zoom = ZOOMS[0]
         self.layer = SURFACE
+        self.only_lines = False  # how to compare, see lines()
 
     def locate(self, screenshot, may_search_everywhere, thorough=False):
         """(x, y, heading in degrees clockwise from north, layer), or None if unsure.
@@ -114,14 +131,10 @@ class Locator:
             return None
         minimap = without_icons(minimap)
         zooms = [self.zoom, *(zoom for zoom in ZOOMS if zoom != self.zoom)]  # the last one first
-        if self.from_big_map:  # surely near here, but the zoom may be another one
-            spot = self.search(self.search_nearby, minimap, zooms)
-        else:
-            spot = self.search_nearby(minimap, self.zoom)
-            if not spot:  # after a teleport, the old place at another zoom can look a bit like it
-                spot = self.search(self.search_nearby, minimap, zooms[1:], SURE)
+        spot = self.look_near(minimap, zooms) or self.by_lines(self.look_near, minimap, zooms)
         if not spot and may_search_everywhere():
-            spot = self.search(self.search_everywhere, minimap, zooms)
+            spot = (self.search(self.search_everywhere, minimap, zooms)
+                    or self.by_lines(self.search, self.search_everywhere, minimap, zooms))
             if not spot and thorough:
                 rest = [zoom for zoom in OTHER_ZOOMS if zoom not in zooms]
                 spot = self.search(self.search_around_zoom, minimap, rest)
@@ -131,6 +144,24 @@ class Locator:
         self.last = x, y
         self.from_big_map = False
         return x, y, heading, self.layer
+
+    def look_near(self, minimap, zooms):
+        """Around the last place, with the last zoom first in zooms."""
+        if self.from_big_map:  # surely near here, but the zoom may be another one
+            return self.search(self.search_nearby, minimap, zooms)
+        # After a teleport, the old place at another zoom can look a bit like the new one.
+        return (self.search_nearby(minimap, zooms[0])
+                or self.search(self.search_nearby, minimap, zooms[1:], SURE))
+
+    def by_lines(self, method, *args):
+        """The same search, comparing only the lines. Wrong places fit much worse then
+        (0.42 at most in tests, right ones mostly above 0.6).
+        """
+        self.only_lines = True
+        try:
+            return method(*args)
+        finally:
+            self.only_lines = False
 
     def search(self, method, minimap, zooms, least=0):
         """The (x, y, zoom, layer) that method finds, or None. A place can look a bit like
@@ -177,12 +208,13 @@ class Locator:
         left = round((x + ox - reach) / units - size / 2)
         top = round((y + oy - reach) / units - size / 2)
         side = size + round(2 * reach / units)
-        fit = compare(self.world.layer_image(layer, level, left, top, side, side), minimap, size)
+        fit = compare(self.world.layer_image(layer, level, left, top, side, side), minimap, size, self.only_lines)
         return [(score, (left + px + size / 2) * units - ox, (top + py + size / 2) * units - oy, zoom, layer)
                 for score, px, py in peaks(fit, count, 12)]
 
-    @staticmethod
-    def clear_winner(matches, good=GOOD, margin=MARGIN):
+    def clear_winner(self, matches, good=None, margin=None):
+        if good is None:
+            good, margin = (GOOD_LINES, LINES_MARGIN) if self.only_lines else (GOOD, MARGIN)
         matches = sorted(matches, reverse=True)
         if not matches or matches[0][0] < good:
             return None
@@ -240,7 +272,7 @@ class Locator:
         size = round(2 * RADIUS * zoom / UNITS_PER_PIXEL[COARSE])
         image, left, top = self.coarse_map()
         look_closer(COARSE, [(score, SURFACE, left + px + size / 2, top + py + size / 2)
-                             for score, px, py in peaks(compare(image, minimap, size), CANDIDATES, 3)])
+                             for score, px, py in peaks(compare(image, minimap, size, self.only_lines), CANDIDATES, 3)])
 
         if matches and max(matches)[0] > SURE and self.clear_winner(matches):
             return matches  # surely on the surface, so skip the layers
@@ -251,7 +283,7 @@ class Locator:
         for layer, image, left, top in self.coarse_layer_maps(level):
             if min(image.shape[:2]) > size:
                 found += [(score, layer, left + px + size / 2, top + py + size / 2)
-                          for score, px, py in peaks(compare(image, minimap, size), 5, 3)]
+                          for score, px, py in peaks(compare(image, minimap, size, self.only_lines), 5, 3)]
         look_closer(level, sorted(found, reverse=True)[:LAYER_CANDIDATES])
         return matches
 
