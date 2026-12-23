@@ -5,6 +5,9 @@ Add an entry in the same commit as the change it describes.
 
 ## 2026-12-23
 
+### 12:40 - README in English and Chinese
+- What Paimon TV does, how to install and use it, the hotkeys and the limits, for players. `README.md` is in English and `README.zh-CN.md` in Simplified Chinese, each with the game's official terms.
+
 ### 12:12 - Names for accounts, and a Data page
 - Accounts can have a name of your own: Settings, Account, "Change its name". You click the letters on the page, since the overlay never takes the keyboard from the game. Paste puts in a name you copied, such as a Chinese one. Saving an empty name brings the number back.
 - The first page shows that name with a Data button, in place of "Account 1 · 12 found". "Things found" is gone from Settings.

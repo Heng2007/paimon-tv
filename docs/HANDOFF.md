@@ -11,7 +11,9 @@ Last updated: 2026-12-23.
    not make, ask the user before touching them.
 2. Commit and push every change to `main`. The user asked for this.
 3. In the same commit, add an entry to [CHANGELOG.md](CHANGELOG.md), and update
-   this file if anything here is no longer true.
+   this file if anything here is no longer true. The same goes for the two READMEs, for
+   players: `README.md` in English and `README.zh-CN.md` in Simplified Chinese. Keep them saying
+   the same, with the official game terms of each language.
 4. Stress test every change before pushing (the user asked for this): fast random
    clicks and hotkeys, many refreshes in a row, memory growth, and all features.
 5. Never read, hook, or inject into the game process, and never use a keyboard
